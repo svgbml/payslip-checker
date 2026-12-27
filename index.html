@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- CSP -->
+<title>Loonstrookcheck</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 data-t="app"></h1>
+  <div class="tools">
+    <button type="button" id="example" data-t="example"></button>
+    <label class="file"><span data-t="choose"></span><input type="file" id="files" accept=".json,.csv,.tsv,.txt"></label>
+    <button type="button" id="save" data-t="save"></button>
+    <button type="button" id="clear" data-t="clear"></button>
+    <button type="button" id="help" data-t="help"></button>
+    <button type="button" id="lang"></button>
+    <label class="pick"><span class="hide" data-t="theme"></span><select id="theme"></select></label>
+  </div>
+</header>
+<div id="update" role="status" hidden>
+  <p id="updateText"></p>
+  <button type="button" id="updateInstall" class="act" data-t="updateInstall"></button>
+  <button type="button" id="updateLater" data-t="updateLater"></button>
+</div>
+<p id="status" role="status"></p>
+<main>
+  <div class="work">
+    <section class="card">
+      <h2 data-t="jobTitle"></h2>
+      <div class="grid" id="job"></div>
+    </section>
+    <section class="card punch">
+      <h2 data-t="shiftTitle"></h2>
+      <div class="scroll"><table class="shifts">
+        <thead><tr><th data-t="date"></th><th data-t="start"></th><th data-t="end"></th><th data-t="pause"></th><th class="n" data-t="hours"></th><th><span class="hide" data-t="remove"></span></th></tr></thead>
+        <tbody id="shifts"></tbody>
+      </table></div>
+      <div class="row"><button type="button" id="addShift" data-t="addShift"></button></div>
+      <details><summary data-t="pasteTitle"></summary>
+        <p class="dim" data-t="pasteText"></p>
+        <textarea id="paste" rows="4" spellcheck="false" placeholder="3-11-2026 16:00-21:30 30"></textarea>
+        <button type="button" id="pasteAdd" data-t="pasteAdd"></button>
+      </details>
+    </section>
+    <section class="card">
+      <h2 data-t="rulesTitle"></h2>
+      <p class="dim" data-t="rulesText"></p>
+      <div id="extraRules"></div>
+      <button type="button" id="addRule" data-t="addRule"></button>
+      <h2 class="next" data-t="linesTitle"></h2>
+      <p class="dim" data-t="linesText"></p>
+      <div id="extraLines"></div>
+      <button type="button" id="addLine" data-t="addLine"></button>
+    </section>
+  </div>
+  <section class="slip" aria-labelledby="verdict">
+    <h2 id="verdict" role="status"></h2>
+    <p id="reason"></p>
+    <table class="ply">
+      <thead><tr><td></td><th scope="col" data-t="expected"></th><th scope="col" data-t="onSlip"></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="grid" id="special"></div>
+    <h3 data-t="findings"></h3>
+    <ul id="findings"></ul>
+    <button type="button" id="report" class="act" data-t="report"></button>
+  </section>
+</main>
+<div id="hint" hidden data-t="release"></div>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle" data-t="help"></h2>
+  <h3 data-t="limitsTitle"></h3><ul id="limits"></ul>
+  <h3 data-t="sourcesTitle"></h3><p data-t="sourcesText"></p><ul id="sources"></ul>
+  <h3 data-t="networkTitle"></h3><p id="network"></p>
+  <div id="updates">
+    <h3 data-t="updateTitle"></h3>
+    <label class="check"><input type="checkbox" id="updateAuto"><span data-t="updateAuto"></span></label>
+    <div class="row"><button type="button" id="updateCheck" data-t="updateCheck"></button><a id="updatePage" target="_blank" rel="noreferrer" data-t="updatePage"></a></div>
+    <p id="updateState" role="status"></p>
+  </div>
+  <form method="dialog"><button class="act" data-t="close"></button></form>
+</dialog>
+<script src="tool.js"></script>
+<script src="kit-text.js"></script>
+<script src="kit.js"></script>
+<script src="rules.js"></script>
+<script src="calc.js"></script>
+<script src="example.js"></script>
+<script src="text.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

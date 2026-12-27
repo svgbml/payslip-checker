@@ -1,0 +1,117 @@
+/* A payslip as a carbon form: your own calculation is the white top sheet, the employer's payslip the pink copy behind it. */
+:root {
+  color-scheme: light;
+  --desk: #d3dbdf; --paper: #fff; --pink: #fbdbe3; --ink: #1d2540; --carbon: #2a3b97; --soft: #56607a; --line: #b4bfca;
+  --bad: #ad1331; --good: #17613f; --on: #fff;
+  --form: Bahnschrift, 'DIN Alternate', 'Franklin Gothic Medium', 'Roboto Condensed', 'Arial Narrow', sans-serif;
+}
+:root[data-theme=dark] { color-scheme: dark; --desk: #131a2e; --paper: #1e2743; --pink: #4a2c40; --ink: #e8ebf7; --carbon: #aebcff; --soft: #a9b3cf; --line: #46527a; --bad: #ff9aa9; --good: #86dcb0; --on: #131a2e; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) { color-scheme: dark; --desk: #131a2e; --paper: #1e2743; --pink: #4a2c40; --ink: #e8ebf7; --carbon: #aebcff; --soft: #a9b3cf; --line: #46527a; --bad: #ff9aa9; --good: #86dcb0; --on: #131a2e; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 15px/1.5 'Segoe UI', system-ui, sans-serif; }
+h1, h2, h3 { font-family: var(--form); line-height: 1.2; margin: 0; }
+h1 { font-size: 1.65rem; color: var(--carbon); }
+h2 { font-size: 1.2rem; margin-bottom: .7rem; }
+h3 { font-size: 1.02rem; margin: 1.3rem 0 .4rem; }
+p { margin: 0 0 .7rem; max-width: 70ch; }
+a { color: var(--carbon); }
+.dim { color: var(--soft); font-size: .92rem; }
+.hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:focus-visible { outline: 3px solid var(--carbon); outline-offset: 2px; }
+
+button, .file, select, input, textarea { font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 3px; background: var(--paper); padding: .35rem .6rem; min-height: 2.3rem; }
+button, .file { cursor: pointer; border-color: var(--carbon); color: var(--carbon); }
+button:hover:not(:disabled), .file:hover { background: var(--carbon); color: var(--on); }
+button:disabled { opacity: .45; cursor: default; }
+.act { background: var(--carbon); color: var(--on); }
+.file { position: relative; display: inline-flex; align-items: center; }
+.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; min-height: 0; width: 100%; }
+.file:focus-within { outline: 3px solid var(--carbon); outline-offset: 2px; }
+input[type=checkbox] { min-height: 0; width: 1.1rem; height: 1.1rem; accent-color: var(--carbon); flex: none; margin: .2rem 0 0; }
+.check { display: flex; gap: .5rem; align-items: flex-start; }
+
+header { display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; align-items: center; justify-content: space-between; padding: 1rem 1.5rem .6rem; }
+.tools, .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+#status { margin: 0; padding: 0 1.5rem; color: var(--soft); min-height: 1.5rem; max-width: none; }
+#update { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 0 1.5rem .6rem; padding: .6rem 1rem; background: var(--paper); border-left: 6px solid var(--carbon); }
+#update p { margin: 0; flex: 1 1 20rem; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; padding: .6rem 1.5rem 3rem; max-width: 1500px; margin: 0 auto; }
+.work { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
+.card, .slip { background: var(--paper); padding: 1.1rem 1.2rem 1.3rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)); gap: .7rem 1rem; align-items: end; }
+.grid label > span { display: block; font-size: .9rem; color: var(--soft); }
+.grid input:not([type=checkbox]), .grid select { width: 100%; }
+.grid .checks { grid-column: 1 / -1; display: grid; gap: .35rem; }
+.grid .checks span { color: inherit; font-size: 1rem; }
+.next { margin-top: 1.6rem; }
+
+/* the punch card */
+.punch { border-top: 7px solid var(--carbon); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+.shifts th { text-align: left; font-weight: 400; font-size: .9rem; color: var(--soft); padding: 0 .3rem .3rem 0; }
+.shifts td { padding: 0 .3rem .3rem 0; }
+.shifts input { width: 100%; min-width: 4.2rem; padding: .3rem .4rem; }
+.shifts input[type=date] { min-width: 8.6rem; }
+.shifts input[type=time] { min-width: 5.6rem; }
+.n { text-align: right !important; font-variant-numeric: tabular-nums; }
+.worked { font-family: var(--form); font-size: 1.05rem; min-width: 3rem; }
+.x { min-width: 2.3rem; border-color: transparent; font-size: 1.2rem; line-height: 1; padding: 0; }
+details { margin-top: .9rem; }
+summary { cursor: pointer; color: var(--carbon); margin-bottom: .4rem; }
+textarea { width: 100%; display: block; margin-bottom: .5rem; resize: vertical; }
+.line { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .5rem; }
+.line input[type=text] { flex: 1 1 8rem; min-width: 0; }
+.unit { display: inline-flex; align-items: center; gap: .3rem; }
+
+/* the two sheets */
+.slip { position: sticky; top: 1rem; border-top: 7px solid var(--carbon); }
+#verdict { font-size: clamp(1.45rem, 2.4vw, 2rem); margin-bottom: .4rem; text-wrap: balance; }
+.ply { margin: .9rem 0 1.1rem; table-layout: fixed; }
+.ply thead td { width: 40%; }
+.ply thead th { font-family: var(--form); color: var(--carbon); text-align: right; padding: .5rem .7rem; }
+.ply thead th:last-child, .given { background: var(--pink); border-left: 2px dashed var(--paper); }
+.ply tbody th { text-align: left; font-weight: 400; padding: .45rem .5rem .45rem 0; vertical-align: top; }
+.ply tbody td { padding: .45rem .7rem; vertical-align: top; }
+.ply tbody tr { border-top: 1px solid var(--line); }
+.own { font-family: var(--form); font-size: 1.12rem; line-height: 2.1rem; }
+.given input { width: 100%; text-align: right; font-family: var(--form); font-size: 1.12rem; padding: .15rem .45rem; min-height: 2.1rem; font-variant-numeric: tabular-nums; }
+.given small { display: block; font-size: .88rem; min-height: 1.3rem; }
+.why { border: 0; padding: 0; min-height: 2.1rem; text-align: left; color: var(--ink); text-decoration: underline dotted var(--carbon); text-underline-offset: 4px; }
+.why:hover:not(:disabled) { background: none; color: var(--carbon); }
+.how { font-size: .9rem; color: var(--soft); overflow-wrap: anywhere; }
+.how p { margin-bottom: .35rem; }
+#row-net .own, #row-net .why, #row-net input { font-weight: 700; }
+.less input, .more input { border: 2px solid var(--bad); }
+.less small, .more small { color: var(--bad); font-weight: 600; }
+.ok small { color: var(--good); }
+#findings { list-style: none; margin: 0 0 1.1rem; padding: 0; }
+#findings li { padding: .5rem 0; border-top: 1px solid var(--line); }
+#findings .bad b { color: var(--bad); }
+#findings .ok b { color: var(--good); }
+
+#hint { position: fixed; inset: 1rem; display: grid; place-items: center; background: var(--paper); border: 4px dashed var(--carbon); font: 1.6rem var(--form); z-index: 5; }
+dialog { width: min(44rem, calc(100vw - 2rem)); max-height: calc(100vh - 3rem); overflow: auto; border: 0; border-top: 7px solid var(--carbon); background: var(--paper); color: var(--ink); padding: 1.3rem 1.5rem; }
+dialog::backdrop { background: rgb(10 15 35 / .6); }
+dialog ul { padding-left: 1.2rem; margin: 0; }
+dialog li { margin-bottom: .35rem; }
+dialog form { margin-top: 1.2rem; }
+@media (max-width: 900px) {
+  main { grid-template-columns: minmax(0, 1fr); padding: .4rem .7rem 2rem; }
+  header, #status { padding-left: .7rem; padding-right: .7rem; }
+  .slip { position: static; }
+  .card, .slip { padding: 1rem .8rem; }
+  .ply thead td { width: 34%; }
+}
+@media (max-width: 560px) {
+  .shifts thead { display: none; }
+  .shifts tr { display: grid; grid-template-columns: 1fr 1fr auto; gap: .35rem; padding: .5rem 0; border-top: 1px solid var(--line); align-items: center; }
+  .shifts td { padding: 0; }
+  .shifts td:first-child { grid-column: 1 / 3; }
+  .shifts td:nth-child(6) { grid-column: 3; grid-row: 1; }
+  .shifts td:nth-child(4) input { width: 3.6rem; min-width: 0; }
+  .shifts .worked { grid-column: 1 / -1; text-align: left !important; }
+}

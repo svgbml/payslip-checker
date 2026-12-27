@@ -1,0 +1,8 @@
+{
+  "build": "node build.js",
+  "page": "dist/Payslip-Checker.html",
+  "dark": true,
+  "shots": [
+    { "name": "overview", "alt": "Het voorbeeld in Loonstrookcheck", "steps": [{ "click": "#example" }] }
+  ]
+}
