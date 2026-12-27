@@ -4,6 +4,10 @@ Berekent uit je gewerkte diensten wat je loon zou moeten zijn en vergelijkt dat 
 
 *English: works out your expected pay from your shifts and compares it with your Dutch payslip. Use the English button at the top.*
 
+<!-- screenshots:start -->
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png"><img src="docs/screenshots/overview.png" alt="Het voorbeeld in Loonstrookcheck" width="1200"></picture>
+<!-- screenshots:end -->
+
 ## Gebruiken
 
 1. Download `Payslip-Checker.html` bij [Releases](../../releases/latest).
