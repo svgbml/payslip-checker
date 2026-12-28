@@ -32,9 +32,9 @@ Alle bedragen staan met hun bron in [`rules.js`](rules.js), opgezocht op 27 dece
 
 | Regel | Geldig | Bron |
 | --- | --- | --- |
-| Minimumloon | 1 januari 2026 t/m 30 juni 2027 | Rijksoverheid, [2026](https://www.rijksoverheid.nl/onderwerpen/minimumloon/bedragen-minimumloon/bedragen-minimumloon-2026) en [2027](https://www.rijksoverheid.nl/onderwerpen/minimumloon/bedragen-minimumloon/bedragen-minimumloon-2027) |
-| Minimumloon bbl | 2026; vanaf 2027 geen aparte bedragen meer | Rijksoverheid, [2026](https://www.rijksoverheid.nl/onderwerpen/minimumloon/bedragen-minimumloon-bbl-opleiding/bedragen-minimumloon-bbl-2026) en [2027](https://www.rijksoverheid.nl/actueel/nieuws/2026/04/17/hoger-minimumjeugdloon-vanaf-2027) |
-| Vakantiegeld, minimaal 8% | doorlopend | [Rijksoverheid](https://www.rijksoverheid.nl/onderwerpen/vakantiedagen-en-vakantiegeld/vraag-en-antwoord/hoe-hoog-is-mijn-vakantiegeld) |
+| Minimumloon | 1 januari 2026 t/m 30 juni 2027 | Rijksoverheid, [2026](https://www.rijksoverheid.nl/themas/werk/minimumloon/bedragen-minimumloon/bedragen-minimumloon-2026) en [2027](https://www.rijksoverheid.nl/themas/werk/minimumloon/bedragen-minimumloon/bedragen-minimumloon-2027) |
+| Minimumloon bbl | 2026; vanaf 2027 geen aparte bedragen meer | Rijksoverheid, [2026](https://www.rijksoverheid.nl/themas/werk/minimumloon/bedragen-minimumloon-bbl-opleiding/bedragen-minimumloon-bbl-2026) en [2027](https://www.rijksoverheid.nl/actueel/nieuws/2026/04/17/hoger-minimumjeugdloon-vanaf-2027) |
+| Vakantiegeld, minimaal 8% | doorlopend | [Rijksoverheid](https://www.rijksoverheid.nl/documenten/vraag-en-antwoord/vakantiedagen-en-vakantiegeld/hoe-hoog-is-mijn-vakantiegeld) |
 | Belastingschijven | 2026 | [Grant Thornton](https://www.grantthornton.nl/insights/human-capital-services/loonheffingen-in-2026-de-cijfers/) |
 | Heffingskortingen | 2026 | [Belastingdienst](https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/heffingskortingen) |
 | Belastingschijven en heffingskortingen | 2027 | [Belastingdienst](https://www.belastingdienst.nl/wps/wcm/connect/nl/voorlopige-aanslag/content/voorlopige-aanslag-tarieven-en-heffingskortingen) |
