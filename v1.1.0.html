@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://raw.githubusercontent.com/svgbml/payslip-checker/program/; form-action 'none'; base-uri 'none'">
+<title>Loonstrookcheck</title>
+<link rel="icon" href="data:,">
+<style>
+/* A payslip as a carbon form: your own calculation is the white top sheet, the employer's payslip the pink copy behind it. */
+:root {
+  color-scheme: light;
+  --desk: #d3dbdf; --paper: #fff; --pink: #fbdbe3; --ink: #1d2540; --carbon: #2a3b97; --soft: #56607a; --line: #b4bfca;
+  --bad: #ad1331; --good: #17613f; --on: #fff;
+  --form: Bahnschrift, 'DIN Alternate', 'Franklin Gothic Medium', 'Roboto Condensed', 'Arial Narrow', sans-serif;
+}
+:root[data-theme=dark] { color-scheme: dark; --desk: #131a2e; --paper: #1e2743; --pink: #4a2c40; --ink: #e8ebf7; --carbon: #aebcff; --soft: #a9b3cf; --line: #46527a; --bad: #ff9aa9; --good: #86dcb0; --on: #131a2e; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) { color-scheme: dark; --desk: #131a2e; --paper: #1e2743; --pink: #4a2c40; --ink: #e8ebf7; --carbon: #aebcff; --soft: #a9b3cf; --line: #46527a; --bad: #ff9aa9; --good: #86dcb0; --on: #131a2e; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 15px/1.5 'Segoe UI', system-ui, sans-serif; }
+h1, h2, h3 { font-family: var(--form); line-height: 1.2; margin: 0; }
+h1 { font-size: 1.65rem; color: var(--carbon); }
+h2 { font-size: 1.2rem; margin-bottom: .7rem; }
+h3 { font-size: 1.02rem; margin: 1.3rem 0 .4rem; }
+p { margin: 0 0 .7rem; max-width: 70ch; }
+a { color: var(--carbon); }
+.dim { color: var(--soft); font-size: .92rem; }
+.hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:focus-visible { outline: 3px solid var(--carbon); outline-offset: 2px; }
+
+button, .file, select, input, textarea { font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 3px; background: var(--paper); padding: .35rem .6rem; min-height: 2.3rem; }
+button, .file { cursor: pointer; border-color: var(--carbon); color: var(--carbon); }
+button:hover:not(:disabled), .file:hover { background: var(--carbon); color: var(--on); }
+button:disabled { opacity: .45; cursor: default; }
+.act { background: var(--carbon); color: var(--on); }
+.file { position: relative; display: inline-flex; align-items: center; }
+.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; min-height: 0; width: 100%; }
+.file:focus-within { outline: 3px solid var(--carbon); outline-offset: 2px; }
+input[type=checkbox] { min-height: 0; width: 1.1rem; height: 1.1rem; accent-color: var(--carbon); flex: none; margin: .2rem 0 0; }
+.check { display: flex; gap: .5rem; align-items: flex-start; }
+
+header { display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; align-items: center; justify-content: space-between; padding: 1rem 1.5rem .6rem; }
+.tools, .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+#status { margin: 0; padding: 0 1.5rem; color: var(--soft); min-height: 1.5rem; max-width: none; }
+#update { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 0 1.5rem .6rem; padding: .6rem 1rem; background: var(--paper); border-left: 6px solid var(--carbon); }
+#update p { margin: 0; flex: 1 1 20rem; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; padding: .6rem 1.5rem 3rem; max-width: 1500px; margin: 0 auto; }
+.work { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
+.card, .slip { background: var(--paper); padding: 1.1rem 1.2rem 1.3rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)); gap: .7rem 1rem; align-items: end; }
+.grid label > span { display: block; font-size: .9rem; color: var(--soft); }
+.grid input:not([type=checkbox]), .grid select { width: 100%; }
+.grid .checks { grid-column: 1 / -1; display: grid; gap: .35rem; }
+.grid .checks span { color: inherit; font-size: 1rem; }
+.next { margin-top: 1.6rem; }
+
+/* the punch card */
+.punch { border-top: 7px solid var(--carbon); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+.shifts th { text-align: left; font-weight: 400; font-size: .9rem; color: var(--soft); padding: 0 .3rem .3rem 0; }
+.shifts td { padding: 0 .3rem .3rem 0; }
+.shifts input { width: 100%; min-width: 4.2rem; padding: .3rem .4rem; }
+.shifts input[type=date] { min-width: 8.6rem; }
+.shifts input[type=time] { min-width: 5.6rem; }
+.n { text-align: right !important; font-variant-numeric: tabular-nums; }
+.worked { font-family: var(--form); font-size: 1.05rem; min-width: 3rem; }
+.x { min-width: 2.3rem; border-color: transparent; font-size: 1.2rem; line-height: 1; padding: 0; }
+details { margin-top: .9rem; }
+summary { cursor: pointer; color: var(--carbon); margin-bottom: .4rem; }
+textarea { width: 100%; display: block; margin-bottom: .5rem; resize: vertical; }
+.line { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .5rem; }
+.line input[type=text] { flex: 1 1 8rem; min-width: 0; }
+.unit { display: inline-flex; align-items: center; gap: .3rem; }
+
+/* the two sheets */
+.slip { position: sticky; top: 1rem; border-top: 7px solid var(--carbon); }
+#verdict { font-size: clamp(1.45rem, 2.4vw, 2rem); margin-bottom: .4rem; text-wrap: balance; }
+.ply { margin: .9rem 0 1.1rem; table-layout: fixed; }
+.ply thead td { width: 40%; }
+.ply thead th { font-family: var(--form); color: var(--carbon); text-align: right; padding: .5rem .7rem; }
+.ply thead th:last-child, .given { background: var(--pink); border-left: 2px dashed var(--paper); }
+.ply tbody th { text-align: left; font-weight: 400; padding: .45rem .5rem .45rem 0; vertical-align: top; }
+.ply tbody td { padding: .45rem .7rem; vertical-align: top; }
+.ply tbody tr { border-top: 1px solid var(--line); }
+.own { font-family: var(--form); font-size: 1.12rem; line-height: 2.1rem; }
+.given input { width: 100%; text-align: right; font-family: var(--form); font-size: 1.12rem; padding: .15rem .45rem; min-height: 2.1rem; font-variant-numeric: tabular-nums; }
+.given small { display: block; font-size: .88rem; min-height: 1.3rem; }
+.why { border: 0; padding: 0; min-height: 2.1rem; text-align: left; color: var(--ink); text-decoration: underline dotted var(--carbon); text-underline-offset: 4px; }
+.why:hover:not(:disabled) { background: none; color: var(--carbon); }
+.how { font-size: .9rem; color: var(--soft); overflow-wrap: anywhere; }
+.how p { margin-bottom: .35rem; }
+#row-net .own, #row-net .why, #row-net input { font-weight: 700; }
+.less input, .more input { border: 2px solid var(--bad); }
+.less small, .more small { color: var(--bad); font-weight: 600; }
+.ok small { color: var(--good); }
+#findings { list-style: none; margin: 0 0 1.1rem; padding: 0; }
+#findings li { padding: .5rem 0; border-top: 1px solid var(--line); }
+#findings .bad b { color: var(--bad); }
+#findings .ok b { color: var(--good); }
+
+#hint { position: fixed; inset: 1rem; display: grid; place-items: center; background: var(--paper); border: 4px dashed var(--carbon); font: 1.6rem var(--form); z-index: 5; }
+dialog { width: min(44rem, calc(100vw - 2rem)); max-height: calc(100vh - 3rem); overflow: auto; border: 0; border-top: 7px solid var(--carbon); background: var(--paper); color: var(--ink); padding: 1.3rem 1.5rem; }
+dialog::backdrop { background: rgb(10 15 35 / .6); }
+dialog ul { padding-left: 1.2rem; margin: 0; }
+dialog li { margin-bottom: .35rem; }
+dialog form { margin-top: 1.2rem; }
+@media (max-width: 900px) {
+  main { grid-template-columns: minmax(0, 1fr); padding: .4rem .7rem 2rem; }
+  header, #status { padding-left: .7rem; padding-right: .7rem; }
+  .slip { position: static; }
+  .card, .slip { padding: 1rem .8rem; }
+  .ply thead td { width: 34%; }
+}
+@media (max-width: 560px) {
+  .shifts thead { display: none; }
+  .shifts tr { display: grid; grid-template-columns: 1fr 1fr auto; gap: .35rem; padding: .5rem 0; border-top: 1px solid var(--line); align-items: center; }
+  .shifts td { padding: 0; }
+  .shifts td:first-child { grid-column: 1 / 3; }
+  .shifts td:nth-child(6) { grid-column: 3; grid-row: 1; }
+  .shifts td:nth-child(4) input { width: 3.6rem; min-width: 0; }
+  .shifts .worked { grid-column: 1 / -1; text-align: left !important; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="app"></h1>
+  <div class="tools">
+    <button type="button" id="example" data-t="example"></button>
+    <label class="file"><span data-t="choose"></span><input type="file" id="files" accept=".json,.csv,.tsv,.txt"></label>
+    <button type="button" id="save" data-t="save"></button>
+    <button type="button" id="clear" data-t="clear"></button>
+    <button type="button" id="help" data-t="help"></button>
+    <button type="button" id="lang"></button>
+    <label class="pick"><span class="hide" data-t="theme"></span><select id="theme"></select></label>
+  </div>
+</header>
+<div id="update" role="status" hidden>
+  <p id="updateText"></p>
+  <button type="button" id="updateInstall" class="act" data-t="updateInstall"></button>
+  <button type="button" id="updateLater" data-t="updateLater"></button>
+</div>
+<p id="status" role="status"></p>
+<main>
+  <div class="work">
+    <section class="card">
+      <h2 data-t="jobTitle"></h2>
+      <div class="grid" id="job"></div>
+    </section>
+    <section class="card punch">
+      <h2 data-t="shiftTitle"></h2>
+      <div class="scroll"><table class="shifts">
+        <thead><tr><th data-t="date"></th><th data-t="start"></th><th data-t="end"></th><th data-t="pause"></th><th class="n" data-t="hours"></th><th><span class="hide" data-t="remove"></span></th></tr></thead>
+        <tbody id="shifts"></tbody>
+      </table></div>
+      <div class="row"><button type="button" id="addShift" data-t="addShift"></button></div>
+      <details><summary data-t="pasteTitle"></summary>
+        <p class="dim" data-t="pasteText"></p>
+        <textarea id="paste" rows="4" spellcheck="false" placeholder="3-11-2026 16:00-21:30 30"></textarea>
+        <button type="button" id="pasteAdd" data-t="pasteAdd"></button>
+      </details>
+    </section>
+    <section class="card">
+      <h2 data-t="rulesTitle"></h2>
+      <p class="dim" data-t="rulesText"></p>
+      <div id="extraRules"></div>
+      <button type="button" id="addRule" data-t="addRule"></button>
+      <h2 class="next" data-t="linesTitle"></h2>
+      <p class="dim" data-t="linesText"></p>
+      <div id="extraLines"></div>
+      <button type="button" id="addLine" data-t="addLine"></button>
+    </section>
+  </div>
+  <section class="slip" aria-labelledby="verdict">
+    <h2 id="verdict" role="status"></h2>
+    <p id="reason"></p>
+    <table class="ply">
+      <thead><tr><td></td><th scope="col" data-t="expected"></th><th scope="col" data-t="onSlip"></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="grid" id="special"></div>
+    <h3 data-t="findings"></h3>
+    <ul id="findings"></ul>
+    <button type="button" id="report" class="act" data-t="report"></button>
+  </section>
+</main>
+<div id="hint" hidden data-t="release"></div>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle" data-t="help"></h2>
+  <h3 data-t="limitsTitle"></h3><ul id="limits"></ul>
+  <h3 data-t="sourcesTitle"></h3><p data-t="sourcesText"></p><ul id="sources"></ul>
+  <h3 data-t="networkTitle"></h3><p id="network"></p>
+  <div id="updates">
+    <h3 data-t="updateTitle"></h3>
+    <label class="check"><input type="checkbox" id="updateAuto"><span data-t="updateAuto"></span></label>
+    <div class="row"><button type="button" id="updateCheck" data-t="updateCheck"></button><a id="updatePage" target="_blank" rel="noreferrer" data-t="updatePage"></a></div>
+    <p id="updateState" role="status"></p>
+  </div>
+  <form method="dialog"><button class="act" data-t="close"></button></form>
+</dialog>
+<script>
+'use strict';
+// Everything that differs per tool and is needed in more than one place.
+const TOOL = {
+  id: 'payslip-checker',          // name of the repository; also the prefix for everything stored in the browser
+  version: '1.1.0',      // the release gets the same number, with a v in front
+  file: 'Payslip-Checker.html',      // the finished program in dist/
+  connect: [],  // addresses the tool gets data from; if empty, the browser blocks all internet once a file is open
+};
+if (typeof module !== 'undefined') module.exports = TOOL;
+</script>
+<script>
+'use strict';
+// Texts of the shared parts. The texts of the tool itself are in text.js; a text there with the same name wins.
+globalThis.KIT_TEXT = {
+  nl: {
+    other: 'English', help: 'Uitleg', close: 'Sluiten', clear: 'Leegmaken', release: 'Laat los om te openen', limitsTitle: 'Waar je op moet letten',
+    theme: 'Weergave', theme_system: 'Zoals het apparaat', theme_light: 'Licht', theme_dark: 'Donker',
+    networkTitle: 'Internet', networkSealed: 'Je bestanden blijven op je eigen computer. Zodra je een bestand opent, blokkeert de browser elke verbinding, tot je op Leegmaken klikt.',
+    networkOther: 'Het programma haalt gegevens op bij: {hosts}.', networkUpdates: 'Het gedownloade programma kijkt hoogstens één keer per dag bij GitHub of er een nieuwe versie is.', versionNow: 'Dit is versie {v}.',
+    feedbackTitle: 'Feedback', feedbackOpen: 'Feedback geven op GitHub', feedbackText: 'Opent een bericht op GitHub met alleen de naam en versie van dit programma, je browser en de taal al ingevuld. Je leest het na en verstuurt het zelf. Daarvoor heb je een GitHub-account nodig, en iedereen kan het bericht lezen.',
+    feedbackWhat: '**Wat gaat er mis, of wat mis je?**', feedbackBefore: '**Wat deed je vlak daarvoor?**', feedbackPublic: '_Iedereen kan dit lezen. Zet er geen zaakgegevens, namen of eigen bestanden in._',
+    feedbackLang: 'Nederlands', feedbackFile: 'geopend als bestand', feedbackWeb: 'geopend op een website',
+    progressOpen: 'Naar mijn voortgang', progressText: 'zet deze totalen op één pagina met die van de andere oefentools. Ze blijven in je browser.',
+    updateNew: 'Versie {v} staat klaar; je gebruikt {now}. Klik op Bijwerken en kies dit programmabestand om het te vervangen.',
+    updateInstall: 'Bijwerken', updateLater: 'Later', updateTitle: 'Updates', updateCheck: 'Zoek nu', updateAuto: 'Elke dag automatisch naar updates zoeken', updatePage: 'Alle versies op GitHub',
+    updateBusy: 'Bezig met zoeken.', updateNone: 'Je hebt de nieuwste versie.', updateFail: 'Zoeken lukte niet. Controleer je internetverbinding of probeer het later opnieuw.',
+    updateSealed: 'Er is een bestand open, dus internet is geblokkeerd. Klik eerst op Leegmaken.',
+    updateSaved: 'Versie {v} staat bij je downloads. Open dat bestand; het oude kun je weggooien.', updateWriteFail: 'Vervangen lukte niet. Download versie {v} via Uitleg, Alle versies op GitHub.',
+    updateDone: 'Bijgewerkt naar versie {v}.', updateElsewhere: 'Versie {v} is opgeslagen, maar dit is nog het oude bestand. Open het nieuwe.',
+  },
+  en: {
+    other: 'Nederlands', help: 'Help', close: 'Close', clear: 'Clear', release: 'Release to open', limitsTitle: 'Keep in mind',
+    theme: 'Appearance', theme_system: 'Same as device', theme_light: 'Light', theme_dark: 'Dark',
+    networkTitle: 'Internet', networkSealed: 'Your files stay on your own computer. As soon as you open a file, the browser blocks every connection, until you click Clear.',
+    networkOther: 'The program gets data from: {hosts}.', networkUpdates: 'The downloaded program asks GitHub at most once a day whether there is a new version.', versionNow: 'This is version {v}.',
+    feedbackTitle: 'Feedback', feedbackOpen: 'Give feedback on GitHub', feedbackText: 'Opens a message on GitHub with only the name and version of this program, your browser and the language filled in. You read it and send it yourself. You need a GitHub account for that, and everyone can read the message.',
+    feedbackWhat: '**What goes wrong, or what is missing?**', feedbackBefore: '**What did you do just before that?**', feedbackPublic: '_Everyone can read this. Do not include case data, names or your own files._',
+    feedbackLang: 'English', feedbackFile: 'opened as a file', feedbackWeb: 'opened on a website',
+    progressOpen: 'To my progress', progressText: 'puts these totals on one page with those of the other practice tools. They stay in your browser.',
+    updateNew: 'Version {v} is ready; you are using {now}. Click Update and choose this program file to replace it.',
+    updateInstall: 'Update', updateLater: 'Later', updateTitle: 'Updates', updateCheck: 'Check now', updateAuto: 'Check for updates automatically every day', updatePage: 'All versions on GitHub',
+    updateBusy: 'Checking.', updateNone: 'You have the latest version.', updateFail: 'Checking failed. Check your internet connection or try again later.',
+    updateSealed: 'A file is open, so internet is blocked. Click Clear first.',
+    updateSaved: 'Version {v} is in your downloads. Open that file; you can delete the old one.', updateWriteFail: 'Replacing failed. Download version {v} through Help, All versions on GitHub.',
+    updateDone: 'Updated to version {v}.', updateElsewhere: 'Version {v} is saved, but this is still the old file. Open the new one.',
+  },
+};
+</script>
+<script>
+'use strict';
+// Shared by all tools made from the starter kit: files, tables, language, theme, storage and updates.
+// Keep changes for one tool in app.js, so that this file stays the same everywhere.
+
+// ---------- without a screen (also used by test.js) ----------
+const Kit = {
+  // Reads comma, semicolon or tab separated text, with quotes, into rows of cells.
+  parseCsv(text) {
+    text = text.replace(/^\uFEFF/, '');
+    const first = text.split(/\r?\n/, 1)[0].replace(/"[^"]*"/g, '');
+    const sep = [';', '\t', ','].map((s) => [first.split(s).length, s]).sort((a, b) => b[0] - a[0])[0][1];
+    const rows = [];
+    let row = [], cell = '', quoted = false;
+    const endRow = () => { row.push(cell); if (row.length > 1 || row[0].trim()) rows.push(row); row = []; cell = ''; };
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c !== '"') cell += c;
+        else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+      } else if (c === '"' && cell === '') quoted = true;
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; endRow(); }
+      else cell += c;
+    }
+    if (cell || row.length) endRow();
+    return rows;
+  },
+  // Dutch Excel expects a semicolon and a decimal comma. Text that Excel would run as a formula gets an apostrophe.
+  toCsv(rows, lang) {
+    const nl = lang === 'nl', sep = nl ? ';' : ',';
+    const cell = (v) => {
+      if (typeof v === 'number') return nl ? String(v).replace('.', ',') : String(v);
+      let s = String(v ?? '');
+      if (/^[=+\-@\t\r]/.test(s) && Kit.number(s) === null) s = `'${s}`;
+      return /[";,\t\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+    };
+    return '\uFEFF' + rows.map((r) => r.map(cell).join(sep)).join('\r\n') + '\r\n';
+  },
+  // '1.234,5', '1,234.5', '12,4' and '1e-3' become numbers; anything else becomes null.
+  // One separator is read as the decimal sign, so '1.234' is 1.234.
+  number(s) {
+    s = String(s).trim().replace(/[\s\u00a0\u202f]/g, '');
+    if (/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s) || /^[+-]?\d{1,3}(\.\d{3}){2,}$/.test(s)) s = s.replaceAll('.', '').replace(',', '.');
+    else if (/^[+-]?\d{1,3}(,\d{3})+\.\d+$/.test(s) || /^[+-]?\d{1,3}(,\d{3}){2,}$/.test(s)) s = s.replaceAll(',', '');
+    else s = s.replace(',', '.');
+    return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : null;
+  },
+  isNewer(a, b) { // is version a newer than version b?
+    const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+    const i = x.findIndex((n, k) => n !== y[k]);
+    return i >= 0 && x[i] > y[i];
+  },
+};
+globalThis.Kit = Kit;
+
+if (typeof document !== 'undefined') {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+  // ---------- storage ----------
+  // All tools on svgbml.github.io share one storage, so every key starts with the name of the tool.
+  const recall = (key, fallback = null) => { try { return JSON.parse(localStorage.getItem(`${TOOL.id}:${key}`)) ?? fallback; } catch { return fallback; } };
+  const remember = (key, value) => { try { localStorage.setItem(`${TOOL.id}:${key}`, JSON.stringify(value)); return true; } catch { return false; } };
+
+  // ---------- language and theme ----------
+  let lang = recall('lang') || (navigator.language.startsWith('nl') ? 'nl' : 'en');
+  const all = (key) => TEXT[lang][key] ?? KIT_TEXT[lang][key];
+  const t = (key, vars = {}) => all(key).replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+  const num = (n, digits = 2) => (n === null ? '' : n.toLocaleString(lang === 'nl' ? 'nl-NL' : 'en-GB', { maximumFractionDigits: digits }));
+  const themes = ['system', 'light', 'dark'];
+  let theme = recall('theme', 'system');
+  function setTheme() {
+    if (theme === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme;
+    $('theme').value = theme;
+  }
+  function renderText() {
+    document.documentElement.lang = lang;
+    document.title = t('app');
+    document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
+    $('lang').textContent = t('other');
+    $('lang').lang = lang === 'nl' ? 'en' : 'nl';
+    $('limits').replaceChildren(...all('limits').map((x) => el('li', {}, x)));
+    $('network').textContent = [TOOL.connect.length ? t('networkOther', { hosts: TOOL.connect.map((u) => new URL(u).host).join(', ') }) : t('networkSealed'), t('networkUpdates'), t('versionNow', { v: TOOL.version })].join(' ');
+    $('theme').replaceChildren(...themes.map((x) => el('option', { value: x }, t('theme_' + x))));
+    setTheme();
+    renderFeedback();
+    renderUpdate();
+    render(); // in app.js
+  }
+
+  // ---------- files ----------
+  function download(name, content, type = 'text/csv') {
+    const a = el('a', { href: URL.createObjectURL(new Blob([content], { type })), download: name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  // UTF-8, or the older Windows encoding that Excel and many instruments still write.
+  async function readText(file) {
+    const bytes = await file.arrayBuffer();
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
+  }
+  // Calls open(files) for the file button and for files dropped anywhere in the window.
+  function onFiles(open) {
+    let depth = 0;
+    const hint = (on) => { $('hint').hidden = !on; };
+    const hasFiles = (e) => e.dataTransfer?.types.includes('Files');
+    $('files').onchange = async (e) => { const list = [...e.target.files]; e.target.value = ''; if (list.length) { seal(); await open(list); } };
+    addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; hint(true); });
+    addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; hint(false); } });
+    addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+    addEventListener('drop', async (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; hint(false); const list = [...e.dataTransfer.files]; if (list.length) { seal(); await open(list); } });
+  }
+
+  // ---------- feedback ----------
+  // Fills in a new issue on GitHub. The person sees it there and sends it. Nothing from the person's files, answers or
+  // screen may go in here: only the name and version of the tool, the browser and the language.
+  function browserName(ua = navigator.userAgent) {
+    const [, name, v] = [['Edge', /Edg\w*\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Safari', /Version\/(\d+).*Safari/]]
+      .map(([n, re]) => [re.test(ua), n, ua.match(re)?.[1]]).find(([ok]) => ok) ?? [];
+    const on = [['Android', /Android/], ['iPhone/iPad', /iPhone|iPad/], ['Windows', /Windows/], ['macOS', /Macintosh/], ['Linux', /Linux|CrOS/]].find(([, re]) => re.test(ua))?.[0];
+    return [name ? `${name} ${v}` : '?', on].filter(Boolean).join(', ');
+  }
+  function feedbackUrl() {
+    const facts = [`${TOOL.id} ${TOOL.version}`, browserName(), t('feedbackLang'), t(location.protocol === 'file:' ? 'feedbackFile' : 'feedbackWeb')];
+    const body = `${t('feedbackWhat')}\n\n\n\n${t('feedbackBefore')}\n\n\n\n${t('feedbackPublic')}\n\n---\n${facts.join('\n')}\n`;
+    return `https://github.com/svgbml/${TOOL.id}/issues/new?body=${encodeURIComponent(body)}`;
+  }
+  const feedbackBox = el('div', { id: 'feedback' }); // the kit makes this itself, so index.html needs nothing for it
+  function renderFeedback() {
+    feedbackBox.replaceChildren(el('h3', {}, t('feedbackTitle')), el('p', {}, t('feedbackText')),
+      el('p', {}, el('a', { href: feedbackUrl(), target: '_blank', rel: 'noreferrer' }, t('feedbackOpen'))));
+    if (!feedbackBox.isConnected) $('updates').before(feedbackBox);
+  }
+
+  // ---------- progress of practice tools ----------
+  // Puts a link after an element that opens the page with the results of all practice tools.
+  // parts: [[name nl, name en, right, total], ...] in whole numbers, counted since the results were last cleared.
+  // points: the numbers are points instead of questions. Call it each time the results are drawn; without results it hides.
+  // Leave out a total whose parts are in the list too, or answers count twice. The part after # is not sent to a server.
+  const bothNames = (key) => [TEXT.nl[key], TEXT.en[key]];
+  const progressBox = el('p', { id: 'progressLink' });
+  function showProgress(after, parts, points = false) {
+    const p = parts.filter((x) => x[3] > 0);
+    const code = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({ v: 1, t: TOOL.id, k: points ? 'p' : 'n', p }))));
+    const href = `https://svgbml.github.io/#voortgang=${code.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+    progressBox.replaceChildren(el('a', { href, target: '_blank', rel: 'noreferrer' }, t('progressOpen')), ` ${t('progressText')}`);
+    progressBox.hidden = !p.length;
+    if (!progressBox.isConnected) after.after(progressBox);
+  }
+
+  // ---------- updates ----------
+  // The release workflow puts the newest program and latest.json on the branch "program".
+  // Only for the downloaded file: a page on the web is always the newest version.
+  const canUpdate = location.protocol === 'file:';
+  const source = `https://raw.githubusercontent.com/svgbml/${TOOL.id}/program/`;
+  const releases = `https://github.com/svgbml/${TOOL.id}/releases/latest`;
+  let updateState = null, newest = null, later = false, sealed = false; // newest: { version, bytes }, downloaded and checked
+  const get = async (name) => {
+    const r = await fetch(source + name, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(r.status);
+    return r;
+  };
+  function renderUpdate() {
+    const vars = { v: newest?.version, now: TOOL.version };
+    $('update').hidden = !newest || later;
+    $('updateText').textContent = newest ? t(updateState === 'updateSaved' || updateState === 'updateWriteFail' ? updateState : 'updateNew', vars) : '';
+    $('updates').hidden = !canUpdate;
+    $('updateAuto').checked = recall('auto', true);
+    $('updateCheck').disabled = sealed || updateState === 'updateBusy';
+    $('updatePage').href = releases;
+    $('updateState').textContent = sealed && !newest ? t('updateSealed') : updateState ? t(updateState, vars) : '';
+  }
+  async function checkUpdate() {
+    updateState = 'updateBusy';
+    renderUpdate();
+    try {
+      const { version, sha256 } = await (await get('latest.json')).json();
+      if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('version');
+      remember('newest', version);
+      if (Kit.isNewer(version, TOOL.version)) {
+        const bytes = await (await get(`v${version}.html`)).arrayBuffer();
+        const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
+        if (hash !== sha256) throw new Error('incomplete download');
+        newest = { version, bytes };
+        later = false;
+        updateState = 'updateNew';
+      } else updateState = 'updateNone';
+    } catch { updateState = 'updateFail'; } // offline, no release yet, or an incomplete download
+    remember('checked', Date.now());
+    renderUpdate();
+  }
+  // Chrome and Edge can replace the program itself; other browsers save the new file as a download.
+  async function installUpdate() {
+    const { version, bytes } = newest;
+    if (!globalThis.showSaveFilePicker) {
+      download(TOOL.file, bytes, 'text/html');
+      updateState = 'updateSaved';
+      return renderUpdate();
+    }
+    try {
+      const own = decodeURIComponent(location.pathname.split('/').pop()) || TOOL.file;
+      const handle = await showSaveFilePicker({ id: 'program', startIn: 'downloads', suggestedName: own, types: [{ accept: { 'text/html': ['.html'] } }] });
+      const out = await handle.createWritable();
+      await out.write(bytes);
+      await out.close();
+      remember('installed', version);
+      location.reload(); // the same file, now with the new version in it
+    } catch (e) {
+      if (e.name === 'AbortError') return; // the person closed the window
+      updateState = 'updateWriteFail';
+      renderUpdate();
+    }
+  }
+  // After this the browser refuses every connection until the page is loaded again.
+  // onFiles calls it; call it yourself when private data comes in another way, such as typing or pasting.
+  function seal() {
+    if (sealed || TOOL.connect.length) return;
+    sealed = true;
+    document.head.append(el('meta', { httpEquiv: 'Content-Security-Policy', content: "connect-src 'none'" }));
+    renderUpdate();
+  }
+
+  // ---------- start ----------
+  // app.js calls this once, after it has defined render().
+  function start() {
+    $('lang').onclick = () => { lang = lang === 'nl' ? 'en' : 'nl'; remember('lang', lang); renderText(); };
+    $('theme').onchange = () => { theme = $('theme').value; remember('theme', theme); setTheme(); };
+    $('help').onclick = () => $('about').showModal();
+    $('clear').onclick = () => location.reload(); // empties everything and allows the update check again
+    $('updateCheck').onclick = checkUpdate;
+    $('updateInstall').onclick = installUpdate;
+    $('updateLater').onclick = () => { later = true; renderUpdate(); };
+    $('updateAuto').onchange = () => remember('auto', $('updateAuto').checked);
+    renderText();
+    const installed = recall('installed'); // set just before the restart after an update
+    if (installed) {
+      remember('installed', null);
+      $('status').textContent = installed === TOOL.version ? t('updateDone', { v: installed }) : t('updateElsewhere', { v: installed });
+      if (installed !== TOOL.version) return;
+    }
+    const known = recall('newest') || TOOL.version;
+    if (canUpdate && recall('auto', true) && (Date.now() - recall('checked', 0) > 864e5 || Kit.isNewer(known, TOOL.version))) checkUpdate();
+  }
+  Object.assign(globalThis, { $, el, recall, remember, t, num, download, readText, onFiles, seal, start, showProgress, bothNames });
+  Object.defineProperty(globalThis, 'lang', { get: () => lang });
+}
+</script>
+<script>
+'use strict';
+// Every figure that changes per year, with the page it was read from. A new year is added here and nowhere else.
+// Checked on 27 December 2026. Amounts are for employees below state pension age (AOW) who live in the Netherlands.
+const BD = 'https://www.belastingdienst.nl/wps/wcm/connect/';
+const Rules = {
+  sources: {
+    wml2026: { name: 'Rijksoverheid, Bedragen minimumloon 2026', url: 'https://www.rijksoverheid.nl/onderwerpen/minimumloon/bedragen-minimumloon/bedragen-minimumloon-2026' },
+    wml2027: { name: 'Rijksoverheid, Bedragen minimumloon 2027', url: 'https://www.rijksoverheid.nl/onderwerpen/minimumloon/bedragen-minimumloon/bedragen-minimumloon-2027' },
+    bbl2026: { name: 'Rijksoverheid, Bedragen minimumloon bbl 2026', url: 'https://www.rijksoverheid.nl/onderwerpen/minimumloon/bedragen-minimumloon-bbl-opleiding/bedragen-minimumloon-bbl-2026' },
+    bbl2027: { name: 'Rijksoverheid, Hoger minimumjeugdloon vanaf 2027', url: 'https://www.rijksoverheid.nl/actueel/nieuws/2026/04/17/hoger-minimumjeugdloon-vanaf-2027' },
+    holiday: { name: 'Rijksoverheid, Hoe hoog is mijn vakantiegeld?', url: 'https://www.rijksoverheid.nl/onderwerpen/vakantiedagen-en-vakantiegeld/vraag-en-antwoord/hoe-hoog-is-mijn-vakantiegeld' },
+    brackets2026: { name: 'Grant Thornton, Loonheffingen in 2026: de cijfers', url: 'https://www.grantthornton.nl/insights/human-capital-services/loonheffingen-in-2026-de-cijfers/' },
+    credits2026: { name: 'Belastingdienst, Heffingskortingen 2026', url: BD + 'fisin/fisin2026/heffingskortingen' },
+    tax2027: { name: 'Belastingdienst, Voorlopige aanslag: tarieven en heffingskortingen', url: BD + 'nl/voorlopige-aanslag/content/voorlopige-aanslag-tarieven-en-heffingskortingen' },
+    work2027: { name: 'Belastingdienst, Tabel arbeidskorting 2027', url: BD + 'bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/arbeidskorting/tabel-arbeidskorting-2027' },
+    method: { name: 'Belastingdienst, Rekenvoorschriften loonadministratie (januari 2025)', url: 'https://download.belastingdienst.nl/belastingdienst/docs/rekenvoorschriften_voor_geautomatiseerde_loonadministratie_lh991z52fd.pdf' },
+    special: { name: 'Belastingdienst, Witte tabel bijzondere beloningen 2025', url: 'https://download.belastingdienst.nl/belastingdienst/dl/rekenhulpen/loonheffing/2025/v01/pdf/wit_bb_nl_std_20250101.pdf' },
+    handbook: { name: 'Belastingdienst, Handboek Loonheffingen 2026, paragraaf 5.1.8', url: 'https://download.belastingdienst.nl/belastingdienst/docs/handboek-loonheffingen-lh0221t63fd.pdf' },
+    student: { name: 'Staatscourant 2007, 140: artikel 64 Uitvoeringsregeling loonbelasting 2001', url: 'https://zoek.officielebekendmakingen.nl/stcrt-2007-140-p27-SC81560.html' },
+  },
+  // Gross minimum wage per hour. general/bbl: ages 15, 16, 17, 18, 19, 20 and 21 or older. until: the last day the amounts are known for.
+  minimum: [
+    { from: '2026-01-01', until: '2026-06-30', source: 'wml2026', bblSource: 'bbl2026', general: [4.41, 5.07, 5.81, 7.36, 8.83, 11.77, 14.71], bbl: [4.41, 5.07, 5.81, 6.69, 7.72, 9.05, 14.71] },
+    { from: '2026-07-01', until: '2026-12-31', source: 'wml2026', bblSource: 'bbl2026', general: [4.50, 5.17, 5.92, 7.50, 8.99, 11.99, 14.99], bbl: [4.50, 5.17, 5.92, 6.82, 7.87, 9.22, 14.99] },
+    // From 2027 there is no separate scale for bbl any more. The amounts normally change again on 1 July.
+    { from: '2027-01-01', until: '2027-06-30', source: 'wml2027', bblSource: 'bbl2027', general: [4.59, 6.12, 7.65, 9.56, 11.47, 13.38, 15.29], bbl: [4.59, 6.12, 7.65, 9.56, 11.47, 13.38, 15.29] },
+  ],
+  // The year in which the wage is paid decides. brackets: [upper limit, percentage]. general: the general tax credit.
+  // work: the labour tax credit as [from, amount at that point, percentage above it]; it ends at zero.
+  tax: {
+    2026: { sources: ['brackets2026', 'credits2026', 'method'], brackets: [[38883, 35.75], [78426, 37.56], [Infinity, 49.5]],
+      general: { max: 3115, from: 29736, pct: 6.398 }, work: [[0, 0, 8.324], [11965, 996, 31.009], [25845, 5300, 1.95], [45592, 5685, -6.51]] },
+    2027: { sources: ['tax2027', 'work2027', 'method'], brackets: [[39337, 35.84], [80819, 38.02], [Infinity, 49.5]],
+      general: { max: 3164, from: 30910, pct: 6.34 }, work: [[0, 0, 8.273], [12438, 1029, 30.297], [26865, 5400, 1.869], [47784, 5791, -6.51]] },
+  },
+  step: 54,           // yearly wages are rounded down to a multiple of this before the tax is worked out
+  holidayPct: 8,      // minimum holiday allowance
+  pensionAge: 67,     // from here on other tax rates apply, which this program does not have
+};
+globalThis.Rules = Rules;
+</script>
+<script>
+'use strict';
+// The calculation, without anything from the screen, so that test.js can run it. Amounts are in euros, times in minutes.
+const Calc = {
+  cents: (n) => Math.sign(n) * Math.round(Math.abs(n) * 100 + 1e-6) / 100,
+  // Money as people type it: '1.234,56', '1234.56', '€ 1.234'. Three digits after a separator are thousands, never decimals.
+  money(s) {
+    s = String(s ?? '').replace(/[€\s\u00a0]/g, '');
+    return /^-?\d{1,3}([.,]\d{3})+$/.test(s) ? Number(s.replace(/[.,]/g, '')) : Kit.number(s);
+  },
+
+  // ---------- dates ----------
+  isDate: (s) => /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s),
+  addDays: (s, n) => new Date(Date.parse(s) + n * 864e5).toISOString().slice(0, 10),
+  weekday: (s) => (new Date(s).getUTCDay() + 6) % 7, // 0 is Monday
+  age(birth, date) {
+    const years = date.slice(0, 4) - birth.slice(0, 4);
+    return date.slice(5) < birth.slice(5) ? years - 1 : years;
+  },
+  easter(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, g = Math.floor((8 * b + 13) / 25);
+    const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+    const m = Math.floor((a + 11 * h + 19 * l) / 433), month = Math.floor((h + l - 7 * m + 90) / 25), day = (h + l - 7 * m + 33 * month + 19) % 32;
+    return `${y}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  },
+  // New Year, Easter, King's Day, Ascension, Whitsun and Christmas. Good Friday and 5 May differ per employer and are left out.
+  isHoliday(date) {
+    const y = Number(date.slice(0, 4)), easter = Calc.easter(y);
+    const king = Calc.weekday(`${y}-04-27`) === 6 ? `${y}-04-26` : `${y}-04-27`;
+    return [`${y}-01-01`, king, `${y}-12-25`, `${y}-12-26`, ...[0, 1, 39, 49, 50].map((n) => Calc.addDays(easter, n))].includes(date);
+  },
+  time: (s) => { const m = /^(\d{1,2})[:.](\d\d)$/.exec(s ?? ''); return m && m[1] < 25 && m[2] < 60 && m[1] * 60 + +m[2] <= 1440 ? m[1] * 60 + +m[2] : null; },
+
+  // ---------- shifts ----------
+  // Reads lines such as '3-11-2026 17:00-21:30 15'. The last number is the break in minutes; 0:30 also works.
+  readShifts(text) {
+    const shifts = [], bad = [];
+    for (const line of text.split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      let date = null;
+      const rest = line.replace(/(\d{4})-(\d\d?)-(\d\d?)|(\d\d?)[-/.](\d\d?)[-/.](\d{4})/, (_, y1, m1, d1, d2, m2, y2) => {
+        date = [y1 ?? y2, (m1 ?? m2).padStart(2, '0'), (d1 ?? d2).padStart(2, '0')].join('-');
+        return ' ';
+      });
+      const times = [...rest.matchAll(/(?<![\d:.])\d{1,2}[:.]\d\d(?![\d])/g)].map((m) => m[0]);
+      const numbers = rest.replace(/\d{1,2}[:.]\d\d(:\d\d)?/g, ' ').match(/\d+/g) ?? [];
+      const [start, end] = times.map(Calc.time);
+      if (!date || !Calc.isDate(date) || start == null || end == null || start === end) { if (/\d/.test(line)) bad.push(line.trim()); continue; }
+      const write = (n) => `${String(Math.floor(n / 60) % 24).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+      shifts.push({ date, start: write(start), end: write(end), pause: String(times[2] ? Calc.time(times[2]) ?? 0 : numbers.at(-1) ?? 0) });
+    }
+    return { shifts, bad };
+  },
+  // Start and end in minutes from midnight on the date of the shift; an end before the start is on the next day.
+  span(s) {
+    const a = Calc.time(s.start), b = Calc.time(s.end), pause = s.pause === '' ? 0 : Kit.number(s.pause);
+    if (!Calc.isDate(s.date) || a === null || b === null || a === b || pause === null || pause < 0) return null;
+    const end = b < a ? b + 1440 : b;
+    return pause < end - a ? { start: a, end, pause, worked: end - a - pause } : null;
+  },
+  // Percentage on top of the wage at one minute. Where rules overlap, the highest one counts.
+  extraAt(rules, date, minute) {
+    const day = Calc.weekday(date), holiday = Calc.isHoliday(date);
+    let best = 0;
+    for (const r of rules) {
+      const on = { all: true, week: day < 5, sat: day === 5, sun: day === 6, hol: holiday }[r.day];
+      const inside = r.start === r.end || (r.start < r.end ? minute >= r.start && minute < r.end : minute >= r.start || minute < r.end);
+      if (on && inside && r.pct > best) best = r.pct;
+    }
+    return best;
+  },
+  // Minutes worked per percentage. The break is taken out of the middle of the shift.
+  extras(rules, s, span) {
+    const pauseFrom = Math.floor((span.start + span.end - span.pause) / 2), per = {}, next = Calc.addDays(s.date, 1);
+    for (let m = span.start; m < span.end; m++) {
+      if (m >= pauseFrom && m < pauseFrom + span.pause) continue;
+      const pct = m < 1440 ? Calc.extraAt(rules, s.date, m) : Calc.extraAt(rules, next, m - 1440);
+      if (pct) per[pct] = (per[pct] ?? 0) + 1;
+    }
+    return per;
+  },
+  minimum(birth, date, bbl) {
+    const set = Rules.minimum.find((x) => date >= x.from && date <= x.until);
+    if (!set) return null;
+    const age = Calc.age(birth, date);
+    return { age, amount: age < 15 ? null : set[bbl ? 'bbl' : 'general'][Math.min(age, 21) - 15], from: set.from, source: bbl ? set.bblSource : set.source };
+  },
+
+  // ---------- payroll tax ----------
+  // Follows the order and rounding of the calculation rules of the tax authority (see Rules.sources.method).
+  yearTax(rules, wage) {
+    let from = 0, base = 0;
+    for (const [to, pct] of rules.brackets) {
+      const tax = (Math.min(wage, to) - from) * pct / 100 + base;
+      if (wage <= to) return Math.floor(tax + 1e-6);
+      base = Math.floor(tax + 1e-6);
+      from = to;
+    }
+  },
+  generalCredit: ({ general: g }, wage) => Math.ceil(Math.max(0, g.max - Math.max(0, wage - g.from) * g.pct / 100) - 1e-6),
+  workCredit({ work }, wage) {
+    const i = work.findLastIndex(([from]) => wage >= from), [from, base, pct] = work[i];
+    const amount = base + (wage - from) * pct / 100;
+    return Math.ceil(Math.max(0, i + 1 < work.length ? Math.min(amount, work[i + 1][1]) : amount) - 1e-6);
+  },
+  // factor: periods in a year (12, 13, 52, or 4 for a quarter).
+  periodTax(rules, wage, factor, credit) {
+    const year = Math.floor(Math.max(0, wage) * factor / Rules.step + 1e-9) * Rules.step;
+    const full = Calc.yearTax(rules, year), general = credit ? Calc.generalCredit(rules, year) : 0, work = credit ? Calc.workCredit(rules, year) : 0;
+    return { year, full, general, work, tax: Calc.cents(Math.max(0, full - general - work) / factor) };
+  },
+  // The percentage for holiday allowance, bonuses and similar pay, from the wage of a whole year.
+  // The published tables for 2025 and 2027 follow from the rates of those years in this way (test.js compares them); 2026 is worked out the same way.
+  specialRate(rules, wage, credit) {
+    const bracket = rules.brackets.find(([to]) => wage <= to)[1];
+    if (!credit) return bracket;
+    if (Calc.yearTax(rules, wage) < Calc.generalCredit(rules, wage) + Calc.workCredit(rules, wage) - 1) return 0; // no tax yet at this wage
+    const { work, general: g } = rules, [, two, three, four] = work, end = four[0] + four[1] / -four[2] * 100;
+    const w = wage <= two[0] * 1.08 ? work[0][2] : wage <= three[0] / 1.08 ? two[2] : wage <= four[0] ? three[2] : wage <= end * 1.08 ? four[2] : 0;
+    const zero = rules.brackets[1][0];
+    // The table rounds both parts to two decimals.
+    return Calc.cents(bracket - Calc.cents(w) + (wage > g.from && wage <= zero ? Calc.cents(g.pct + w) - Calc.cents(w) : 0));
+  },
+
+  // ---------- everything together ----------
+  // d: the texts from the form (see blank in app.js). Returns lines to compare and findings to show.
+  check(d) {
+    const { cents, money } = Calc, n = Kit.number;
+    const rate = n(d.job.wage) ?? 0, slip = Object.fromEntries(Object.entries(d.slip).map(([k, v]) => [k, k === 'hours' || k === 'specialPct' ? n(v) : money(v)]));
+    const rules = d.rules.map((r) => ({ day: r.day, start: Calc.time(r.start) ?? 0, end: Calc.time(r.end) ?? 0, pct: n(r.pct) ?? 0 }));
+    const findings = [], add = (level, key, vars = {}, source = null) => findings.push({ level, key, vars, source });
+
+    // hours and wage
+    let minutes = 0, skipped = 0;
+    const per = {}, spans = [], low = new Map();
+    const shifts = d.shifts.map((s) => {
+      const span = Calc.span(s);
+      if (!span) { if (s.date || s.start || s.end) skipped++; return null; }
+      minutes += span.worked;
+      const extra = Calc.extras(rules, s, span);
+      for (const [p, m] of Object.entries(extra)) per[p] = (per[p] ?? 0) + m;
+      const day = Date.parse(s.date) / 6e4;
+      spans.push([day + span.start, day + span.end, s.date]);
+      if (Calc.isDate(d.job.birth) && rate > 0) {
+        const min = Calc.minimum(d.job.birth, s.date, d.job.bbl);
+        const key = !min ? 'unknown' : min.amount === null ? 'young' : min.amount > rate ? `low${min.amount}` : `ok${min.amount}`;
+        const seen = low.get(key) ?? { min, minutes: 0, first: s.date };
+        seen.minutes += span.worked;
+        if (s.date < seen.first) seen.first = s.date;
+        low.set(key, seen);
+      }
+      return { worked: span.worked, extra };
+    });
+    const base = cents(minutes / 60 * rate);
+    const extra = cents(Object.entries(per).reduce((t, [p, m]) => t + m / 60 * rate * p / 100, 0));
+    const lines = d.lines.map((l) => ({ ...l, amount: money(l.amount) ?? 0 })), sum = (kind) => cents(lines.filter((l) => l.kind === kind).reduce((t, l) => t + l.amount, 0));
+    const gross = cents(base + extra + sum('gross')), holidayPct = n(d.job.holidayPct) ?? Rules.holidayPct;
+    const holiday = cents(gross * holidayPct / 100);
+    const taxable = cents(gross + (d.job.holidayMode === 'paid' ? holiday : 0) - sum('before'));
+
+    // tax
+    const year = Calc.isDate(d.job.payDate) ? d.job.payDate.slice(0, 4) : null, tax = Rules.tax[year] ?? null;
+    const old = Calc.isDate(d.job.birth) && year && Calc.age(d.job.birth, d.job.payDate) >= Rules.pensionAge;
+    const factor = d.job.student ? 4 : { month: 12, four: 13, week: 52 }[d.job.period];
+    const special = Math.max(0, slip.special ?? 0), yearWage = money(d.job.yearWage);
+    const guess = tax && !old && yearWage !== null ? Calc.specialRate(tax, yearWage, d.job.credit) : null;
+    const specialPct = slip.specialPct ?? guess;
+    const taxOn = (wage) => {
+      if (!tax || old || (special && specialPct === null)) return null;
+      const before = d.job.student ? money(d.job.quarterWage) ?? 0 : 0, paid = d.job.student ? money(d.job.quarterTax) ?? 0 : 0;
+      const table = Calc.periodTax(tax, Math.max(0, wage - special) + before, factor, d.job.credit);
+      const onSpecial = Math.floor(special * (specialPct ?? 0) + 1e-6) / 100;
+      return { ...table, wage: cents(Math.max(0, wage - special)), before, paid, factor, special, specialPct, onSpecial, total: cents(Math.max(0, table.tax - paid) + onSpecial) };
+    };
+    const ownTax = taxOn(taxable), slipTax = taxOn(slip.taxable ?? taxable);
+    const net = (wage, t) => cents(wage - t + sum('untaxed') - sum('after'));
+    const ownNet = ownTax ? net(taxable, ownTax.total) : null;
+
+    // compare
+    const row = (key, expected, given, room, how) => {
+      const diff = expected === null || given === null || given === undefined ? null : cents(given - expected);
+      return { key, expected, given: given ?? null, diff, how, state: diff === null ? 'none' : Math.abs(diff) <= room + 1e-9 ? 'ok' : diff < 0 ? 'less' : 'more' };
+    };
+    const rows = [
+      row('hours', cents(minutes / 60), slip.hours, 0.02, {}), row('base', base, slip.base, 0.05, { rate }), row('extra', extra, slip.extra, 0.05, { per }),
+      row('holiday', holiday, slip.holiday, 0.05, { pct: holidayPct, gross }), row('taxable', taxable, slip.taxable, 0.1, { gross, holiday: d.job.holidayMode === 'paid' ? holiday : 0, before: sum('before') }),
+      row('tax', slipTax?.total ?? null, slip.tax, 0.1, { ...slipTax, onSlip: slip.taxable !== null, sources: tax?.sources ?? [] }), row('net', ownNet, slip.net, 0.1, { untaxed: sum('untaxed'), after: sum('after') }),
+    ];
+
+    // findings
+    for (const [key, x] of [...low].sort()) {
+      if (key.startsWith('low')) add('bad', 'minLow', { rate, min: x.min.amount, age: x.min.age, date: x.first, short: cents((x.min.amount - rate) * x.minutes / 60) }, x.min.source);
+      else if (key.startsWith('ok')) add('ok', 'minOk', { min: x.min.amount, age: x.min.age, date: x.first }, x.min.source);
+      else add('note', key === 'young' ? 'minYoung' : 'minUnknown', { date: x.first });
+    }
+    if (minutes && !Calc.isDate(d.job.birth)) add('note', 'minBirth');
+    if (holidayPct < Rules.holidayPct) add('bad', 'holidayLow', { pct: holidayPct, min: Rules.holidayPct }, 'holiday');
+    if (!year) add('note', 'taxDate'); else if (!tax) add('note', 'taxYear', { year }); else if (old) add('note', 'taxOld');
+    if (tax && special && specialPct === null) add('note', 'specialMissing');
+    if (special && guess !== null && slip.specialPct !== null) add(Math.abs(guess - slip.specialPct) < 0.015 ? 'ok' : 'note', Math.abs(guess - slip.specialPct) < 0.015 ? 'specialOk' : 'specialOff', { given: slip.specialPct, guess }, 'special');
+    if (slip.taxable !== null && slip.tax !== null && slip.net !== null) {
+      const own = net(slip.taxable, slip.tax), off = cents(slip.net - own);
+      add(Math.abs(off) <= 0.02 ? 'ok' : 'bad', Math.abs(off) <= 0.02 ? 'sumOk' : 'sumOff', { own, net: slip.net, off: Math.abs(off) });
+    }
+    if (skipped) add('note', 'skipped', { n: skipped });
+    if (Calc.isDate(d.job.from) && Calc.isDate(d.job.to)) {
+      const out = spans.filter(([, , date]) => date < d.job.from || date > d.job.to).length;
+      if (out) add('note', 'outside', { n: out });
+    }
+    spans.sort((a, b) => a[0] - b[0]);
+    const clash = spans.find((s, i) => i && s[0] < spans[i - 1][1]);
+    if (clash) add('note', 'overlap', { date: clash[2] });
+    const order = { bad: 0, note: 1, ok: 2 };
+    findings.sort((a, b) => order[a.level] - order[b.level]);
+    return { shifts, minutes, rows, findings, net: ownNet };
+  },
+};
+globalThis.Calc = Calc;
+</script>
+<script>
+'use strict';
+// Invented data for the example button. Never put real data here: it ends up in a public repository.
+globalThis.Example = {
+  job: { birth: '2006-11-17', wage: '11,40', period: 'month', from: '2026-11-01', to: '2026-11-30', payDate: '2026-11-27', credit: true, student: false, bbl: false,
+    holidayPct: '8', holidayMode: 'reserve', yearWage: '', quarterWage: '', quarterTax: '' },
+  rules: [{ day: 'week', start: '20:00', end: '00:00', pct: '25' }, { day: 'sat', start: '18:00', end: '00:00', pct: '25' }, { day: 'sun', start: '00:00', end: '00:00', pct: '50' }],
+  shifts: [['03', '16:00', '21:30', '30'], ['06', '15:00', '21:00', '30'], ['07', '10:00', '18:30', '30'], ['08', '11:00', '17:00', '30'], ['10', '16:00', '21:30', '30'], ['13', '15:00', '21:00', '30'],
+    ['14', '10:00', '18:30', '30'], ['17', '16:00', '21:30', '30'], ['20', '15:00', '21:00', '30'], ['21', '10:00', '18:30', '30'], ['22', '11:00', '17:00', '30'], ['24', '16:00', '21:30', '30'],
+    ['27', '15:00', '21:00', '30'], ['28', '10:00', '18:30', '30'], ['29', '11:00', '17:00', '30']].map(([d, start, end, pause]) => ({ date: `2026-11-${d}`, start, end, pause })),
+  lines: [{ name: 'Reiskosten', kind: 'untaxed', amount: '48,00' }],
+  // The payslip misses the shift of Sunday 29 November.
+  slip: { hours: '85', base: '969,00', extra: '96,90', holiday: '85,27', taxable: '1.065,90', tax: '16,83', net: '1.097,07', special: '', specialPct: '' },
+};
+</script>
+<script>
+'use strict';
+// Both languages need the same keys; test.js checks that.
+globalThis.TEXT = {
+  nl: {
+    app: 'Loonstrookcheck', example: 'Voorbeeld', choose: 'Openen', save: 'Bewaren', remove: 'Verwijderen', outFile: 'loonstrook', reportFile: 'loonstrook-controle.txt',
+    jobTitle: 'Je baan', wage: 'Bruto uurloon (€)', birth: 'Geboortedatum', period: 'Je krijgt loon per', period_month: 'maand', period_four: 'vier weken', period_week: 'week',
+    payDate: 'Betaaldatum op de strook', from: 'Periode van', to: 'Periode tot en met', holidayPct: 'Vakantiegeld (%)', holidayMode: 'Vakantiegeld wordt', mode_reserve: 'opgespaard', mode_paid: 'elke keer uitbetaald',
+    credit: 'Loonheffingskorting toegepast', student: 'Studenten- en scholierenregeling toegepast', bbl: 'Bbl-opleiding',
+    quarterWage: 'Loon voor loonheffing eerder dit kwartaal (€)', quarterTax: 'Loonheffing eerder dit kwartaal (€)',
+    shiftTitle: 'Gewerkte diensten', date: 'Datum', start: 'Begin', end: 'Einde', pause: 'Pauze (min)', hours: 'Uren', addShift: 'Dienst toevoegen',
+    pasteTitle: 'Meerdere diensten plakken', pasteText: 'Eén dienst per regel: datum, begintijd, eindtijd en onbetaalde pauze in minuten. Een CSV-bestand openen kan ook.', pasteAdd: 'Diensten overnemen',
+    rulesTitle: 'Toeslagen', rulesText: 'Neem over wat in je cao of contract staat. Bij overlap telt het hoogste percentage. 00:00 tot 00:00 is de hele dag.', addRule: 'Toeslag toevoegen', day: 'Dag', percent: 'Percentage',
+    day_week: 'ma t/m vr', day_sat: 'zaterdag', day_sun: 'zondag', day_hol: 'feestdag', day_all: 'elke dag',
+    linesTitle: 'Andere bedragen', linesText: 'Bijvoorbeeld uitbetaalde vakantie-uren, pensioenpremie of reiskosten.', addLine: 'Bedrag toevoegen', lineName: 'Omschrijving', kind: 'Soort', amount: 'Bedrag',
+    kind_gross: 'bruto erbij', kind_before: 'eraf vóór belasting', kind_untaxed: 'onbelast erbij', kind_after: 'eraf na belasting',
+    expected: 'Berekend', onSlip: 'Op je strook', onSlipOf: '{what} op je strook',
+    row_hours: 'Uren', row_base: 'Basisloon', row_extra: 'Toeslagen', row_holiday_reserve: 'Vakantiegeld opgebouwd', row_holiday_paid: 'Vakantiegeld uitbetaald', row_taxable: 'Loon voor loonheffing', row_tax: 'Loonheffing', row_net: 'Netto',
+    special: 'Deel tegen bijzonder tarief (€)', specialPct: 'Bijzonder tarief op de strook (%)', yearWage: 'Jaarloon voor bijzonder tarief (€)',
+    same: 'klopt', less: '{diff} te weinig', more: '{diff} te veel',
+    v_empty: 'Vul je uurloon en diensten in', v_emptyText: 'Neem daarna de bedragen van je loonstrook over in de roze kolom.',
+    v_expect: 'Je zou {net} netto moeten krijgen', v_noTax: 'Je nettoloon is nog niet te berekenen', v_fill: 'Neem de bedragen van je loonstrook over in de roze kolom om ze te vergelijken.',
+    v_ok: 'Je nettoloon klopt', v_okText: 'Ook de andere ingevulde bedragen kloppen.', v_less: 'Er staat {diff} netto te weinig op je strook', v_more: 'Er staat {diff} netto te veel op je strook',
+    v_hours: 'Begin bij de uren: de andere verschillen kunnen daardoor komen.',
+    v_where: 'Verschil bij: {list}.', v_noWhere: 'De andere ingevulde bedragen kloppen. Kijk naar de bedragen die je nog niet hebt ingevuld en naar inhoudingen op de strook.',
+    how_hours: 'De tijd van alle diensten, min de pauzes.', how_base: '{hours} uur × {rate}.', how_extra: '{hours} uur met {pct} toeslag.', how_break: 'De pauze is uit het midden van de dienst gehaald.',
+    how_holiday: '{pct} van {gross} bruto. Het wettelijk minimum is 8%.', how_taxable: '{gross} bruto, plus {holiday} vakantiegeld, min {before} aan inhoudingen vóór belasting.',
+    how_tax_slip: 'Berekend over het loon voor loonheffing dat op je strook staat, zodat een fout in de uren hier niet doorwerkt.', how_tax_own: 'Berekend over het verwachte loon, omdat het loon voor loonheffing op je strook nog leeg is.',
+    how_student: 'Het kwartaal telt als loontijdvak: {before} eerder in het kwartaal plus {wage} nu. Daarvan gaat {paid} af die al is ingehouden.',
+    how_year: '{wage} × {factor}, naar beneden afgerond op een veelvoud van € 54: jaarloon {year}.', how_tax: 'Belasting {full}, min algemene heffingskorting {general}, min arbeidskorting {work}, gedeeld door {factor}: {tax}.',
+    how_special: 'Bijzonder tarief: {pct} van {special} is {tax}.', how_net: 'Verwacht loon min de belasting daarover, plus {untaxed} onbelast, min {after} aan inhoudingen na belasting.',
+    findings: 'Controles', level_bad: 'Klopt niet:', level_note: 'Let op:', level_ok: 'Klopt:',
+    find_minLow: 'je uurloon van {rate} ligt onder het minimumloon van {min} dat vanaf je dienst op {date} geldt (leeftijd {age}). Dat scheelt {short} bruto over deze periode.', find_minOk: 'je uurloon is minstens het minimumloon van {min} (leeftijd {age}, vanaf je dienst op {date}).',
+    find_minYoung: 'voor je leeftijd op {date} bestaat geen wettelijk minimumloon.', find_minUnknown: 'het minimumloon op {date} zit niet in deze versie. Kijk of er een update is.', find_minBirth: 'vul je geboortedatum in om het minimumloon te controleren.',
+    find_holidayLow: '{pct} vakantiegeld is minder dan het wettelijk minimum van {min}. Een cao kan hiervan afwijken als je loon hoog genoeg is.',
+    find_taxDate: 'vul de betaaldatum in. Het jaar van betaling bepaalt welke belastingtarieven gelden.', find_taxYear: 'de belastingtarieven van {year} zitten niet in deze versie. Kijk of er een update is.', find_taxOld: 'vanaf de AOW-leeftijd gelden andere tarieven, die dit programma niet heeft.',
+    find_specialMissing: 'vul het bijzondere tarief van je strook in, of je jaarloon.', find_specialOk: 'het bijzondere tarief van {given} past bij je jaarloon.', find_specialOff: 'op de strook staat een bijzonder tarief van {given}; bij dit jaarloon past ongeveer {guess}. Werkgevers gebruiken meestal het jaarloon van vorig jaar.',
+    find_sumOk: 'de bedragen op je strook tellen op tot het nettoloon.', find_sumOff: 'de bedragen op je strook tellen op tot {own}, maar er staat {net} netto. Verschil: {off}. Mogelijk ontbreekt er een regel bij Andere bedragen.',
+    find_skipped: 'onvolledige diensten die niet meetellen: {n}.', find_outside: 'diensten buiten de periode van deze strook, die wel meetellen: {n}.', find_overlap: 'op {date} overlappen twee diensten.',
+    report: 'Overzicht opslaan', reportEnd: 'Dit is een narekening en geen officiële loonberekening.', exampleOpen: 'Dit is een verzonnen voorbeeld. Klik op Leegmaken om je eigen gegevens in te vullen.', opened: '{name} is geopend.', bad: '{name} is niet met dit programma bewaard.',
+    readAll: 'Diensten overgenomen: {n}.', readSome: 'Diensten overgenomen: {n}. Regels niet begrepen: {bad}. De eerste is: {first}', readNone: 'Geen diensten gevonden. Een regel ziet eruit als 3-11-2026 16:00-21:30 30.',
+    networkSealed: 'Je gegevens blijven op je eigen computer. Zodra je iets invult of een bestand opent, blokkeert de browser elke verbinding, tot je op Leegmaken klikt. Het programma onthoudt niets; met Bewaren maak je zelf een bestand.',
+    updateSealed: 'Je hebt gegevens ingevuld, dus internet is geblokkeerd. Klik eerst op Leegmaken.',
+    sourcesTitle: 'Bronnen', sourcesText: 'Alle bedragen zijn op 27 december 2026 opgezocht op deze pagina’s.',
+    limits: [
+      'Een cao kan een hoger loon, andere toeslagen of andere regels geven dan het wettelijk minimum. Die vul je zelf in.',
+      'De belasting volgt de rekenregels van januari 2025 met de tarieven van 2026 en 2027. De uitkomst is op de cent vergeleken met 34 regels uit de loontabellen van 2026 en 13 uit die van 2027, niet met alle regels.',
+      'Het bijzondere tarief is afgeleid van de gewone tarieven. Dat komt overeen met de tabellen van 2025 en 2027, op hooguit enkele euro’s jaarloon rond de grenzen na. 2026 is niet vergeleken.',
+      'Bij de studenten- en scholierenregeling is aangenomen dat de belasting over het hele kwartaal tot nu toe wordt berekend, min wat al is ingehouden. De wettekst noemt alleen het kwartaal als loontijdvak.',
+      'Het programma is voor werknemers onder de AOW-leeftijd die in Nederland wonen, met de standaard witte tabel.',
+      'Een nachtdienst tijdens het verzetten van de klok telt een uur te veel of te weinig.',
+      'Goede Vrijdag en 5 mei tellen niet als feestdag, omdat dat per werkgever verschilt.',
+    ],
+  },
+  en: {
+    app: 'Payslip checker', example: 'Example', choose: 'Open', save: 'Save', remove: 'Remove', outFile: 'payslip', reportFile: 'payslip-check.txt',
+    jobTitle: 'Your job', wage: 'Gross hourly wage (€)', birth: 'Date of birth', period: 'You are paid per', period_month: 'month', period_four: 'four weeks', period_week: 'week',
+    payDate: 'Payment date on the payslip', from: 'Period from', to: 'Period up to and including', holidayPct: 'Holiday allowance (%)', holidayMode: 'Holiday allowance is', mode_reserve: 'saved up', mode_paid: 'paid out every time',
+    credit: 'Payroll tax credit applied (loonheffingskorting)', student: 'Student scheme applied (studenten- en scholierenregeling)', bbl: 'Work-based training (bbl)',
+    quarterWage: 'Taxable wage earlier this quarter (€)', quarterTax: 'Payroll tax earlier this quarter (€)',
+    shiftTitle: 'Shifts worked', date: 'Date', start: 'Start', end: 'End', pause: 'Break (min)', hours: 'Hours', addShift: 'Add shift',
+    pasteTitle: 'Paste several shifts', pasteText: 'One shift per line: date (day first), start, end and unpaid break in minutes. You can also open a CSV file.', pasteAdd: 'Add these shifts',
+    rulesTitle: 'Supplements', rulesText: 'Copy these from your collective agreement or contract. Where they overlap, the highest percentage counts. 00:00 to 00:00 is the whole day.', addRule: 'Add supplement', day: 'Day', percent: 'Percentage',
+    day_week: 'Mon to Fri', day_sat: 'Saturday', day_sun: 'Sunday', day_hol: 'public holiday', day_all: 'every day',
+    linesTitle: 'Other amounts', linesText: 'For example paid-out holiday hours, pension contribution or travel costs.', addLine: 'Add amount', lineName: 'Description', kind: 'Type', amount: 'Amount',
+    kind_gross: 'added, gross', kind_before: 'taken off before tax', kind_untaxed: 'added, untaxed', kind_after: 'taken off after tax',
+    expected: 'Calculated', onSlip: 'On your payslip', onSlipOf: '{what} on your payslip',
+    row_hours: 'Hours', row_base: 'Basic wage', row_extra: 'Supplements', row_holiday_reserve: 'Holiday allowance saved', row_holiday_paid: 'Holiday allowance paid', row_taxable: 'Taxable wage', row_tax: 'Payroll tax', row_net: 'Net pay',
+    special: 'Part taxed at the special rate (€)', specialPct: 'Special rate on the payslip (%)', yearWage: 'Yearly wage for the special rate (€)',
+    same: 'correct', less: '{diff} too little', more: '{diff} too much',
+    v_empty: 'Fill in your hourly wage and shifts', v_emptyText: 'Then copy the amounts from your payslip into the pink column.',
+    v_expect: 'You should receive {net} net', v_noTax: 'Your net pay cannot be calculated yet', v_fill: 'Copy the amounts from your payslip into the pink column to compare them.',
+    v_ok: 'Your net pay is correct', v_okText: 'The other amounts you filled in are correct too.', v_less: 'The net pay on your payslip is {diff} too low', v_more: 'The net pay on your payslip is {diff} too high',
+    v_hours: 'Start with the hours: they may cause the other differences.',
+    v_where: 'Difference in: {list}.', v_noWhere: 'The other amounts you filled in are correct. Look at the amounts you have not filled in yet and at deductions on the payslip.',
+    how_hours: 'The time of all shifts, minus breaks.', how_base: '{hours} hours × {rate}.', how_extra: '{hours} hours with a {pct} supplement.', how_break: 'The break is taken out of the middle of the shift.',
+    how_holiday: '{pct} of {gross} gross. The legal minimum is 8%.', how_taxable: '{gross} gross, plus {holiday} holiday allowance, minus {before} in deductions before tax.',
+    how_tax_slip: 'Calculated on the taxable wage printed on your payslip, so that a mistake in the hours does not affect this row.', how_tax_own: 'Calculated on the expected wage, because the taxable wage on your payslip is still empty.',
+    how_student: 'The quarter counts as the pay period: {before} earlier in the quarter plus {wage} now. The {paid} already withheld is subtracted.',
+    how_year: '{wage} × {factor}, rounded down to a multiple of €54: yearly wage {year}.', how_tax: 'Tax {full}, minus general tax credit {general}, minus labour tax credit {work}, divided by {factor}: {tax}.',
+    how_special: 'Special rate: {pct} of {special} is {tax}.', how_net: 'Expected wage minus the tax on it, plus {untaxed} untaxed, minus {after} in deductions after tax.',
+    findings: 'Checks', level_bad: 'Not correct:', level_note: 'Note:', level_ok: 'Correct:',
+    find_minLow: 'your hourly wage of {rate} is below the minimum wage of {min} that applies from your shift on {date} (age {age}). That is {short} gross over this period.', find_minOk: 'your hourly wage is at least the minimum wage of {min} (age {age}, from your shift on {date}).',
+    find_minYoung: 'there is no legal minimum wage for your age on {date}.', find_minUnknown: 'the minimum wage on {date} is not in this version. Check for an update.', find_minBirth: 'fill in your date of birth to check the minimum wage.',
+    find_holidayLow: '{pct} holiday allowance is less than the legal minimum of {min}. A collective agreement can differ if your wage is high enough.',
+    find_taxDate: 'fill in the payment date. The year of payment decides which tax rates apply.', find_taxYear: 'the tax rates of {year} are not in this version. Check for an update.', find_taxOld: 'other rates apply from state pension age, which this program does not have.',
+    find_specialMissing: 'fill in the special rate from your payslip, or your yearly wage.', find_specialOk: 'the special rate of {given} fits your yearly wage.', find_specialOff: 'the payslip has a special rate of {given}; about {guess} fits this yearly wage. Employers usually take the yearly wage of last year.',
+    find_sumOk: 'the amounts on your payslip add up to the net pay.', find_sumOff: 'the amounts on your payslip add up to {own}, but it says {net} net. Difference: {off}. A line may be missing under Other amounts.',
+    find_skipped: 'incomplete shifts that are not counted: {n}.', find_outside: 'shifts outside the period of this payslip, which are counted: {n}.', find_overlap: 'two shifts overlap on {date}.',
+    report: 'Save overview', reportEnd: 'This is a recalculation, not an official payroll calculation.', exampleOpen: 'This is an invented example. Click Clear to fill in your own details.', opened: '{name} is open.', bad: '{name} was not saved with this program.',
+    readAll: 'Shifts added: {n}.', readSome: 'Shifts added: {n}. Lines not understood: {bad}. The first is: {first}', readNone: 'No shifts found. A line looks like 3-11-2026 16:00-21:30 30.',
+    networkSealed: 'Your details stay on your own computer. As soon as you fill something in or open a file, the browser blocks every connection, until you click Clear. The program remembers nothing; Save makes a file for you.',
+    updateSealed: 'You have filled in details, so internet is blocked. Click Clear first.',
+    sourcesTitle: 'Sources', sourcesText: 'All amounts were looked up on these pages on 27 December 2026.',
+    limits: [
+      'A collective agreement can give a higher wage, other supplements or other rules than the legal minimum. You fill those in yourself.',
+      'The tax follows the calculation rules of January 2025 with the rates of 2026 and 2027. The result was compared to the cent with 34 rows of the 2026 wage tables and 13 of the 2027 table, not with every row.',
+      'The special rate is derived from the normal rates. This matches the tables of 2025 and 2027, apart from at most a few euros of yearly wage around the limits. 2026 was not compared.',
+      'For the student scheme it is assumed that tax is calculated on the whole quarter so far, minus what was already withheld. The legal text only names the quarter as the pay period.',
+      'The program is for employees below state pension age who live in the Netherlands, with the standard white table.',
+      'A night shift while the clocks change counts one hour too many or too few.',
+      'Good Friday and 5 May do not count as public holidays, because that differs per employer.',
+    ],
+  },
+};
+</script>
+<script>
+'use strict';
+// The screen. kit.js supplies $, el, t, num, download, readText, onFiles, seal, recall and remember.
+const blank = () => ({
+  job: { birth: '', wage: '', period: 'month', from: '', to: '', payDate: '', credit: true, student: false, bbl: false, holidayPct: '8', holidayMode: 'reserve', yearWage: '', quarterWage: '', quarterTax: '' },
+  shifts: [{ date: '', start: '', end: '', pause: '' }], rules: [], lines: [],
+  slip: { hours: '', base: '', extra: '', holiday: '', taxable: '', tax: '', net: '', special: '', specialPct: '' },
+});
+const newRule = () => ({ day: 'sun', start: '00:00', end: '00:00', pct: '' }), newLine = () => ({ name: '', kind: 'gross', amount: '' });
+const DAYS = ['week', 'sat', 'sun', 'hol', 'all'], KINDS = ['gross', 'before', 'untaxed', 'after'];
+let data = blank(), result = null, touched = false, message = null, opened = new Set();
+
+const euro = (n) => (n < 0 ? '−' : '') + '€\u00a0' + Math.abs(n).toLocaleString(lang === 'nl' ? 'nl-NL' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const showDate = (s) => new Date(s).toLocaleDateString(lang === 'nl' ? 'nl-NL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const time = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+const pct = (n) => num(n, 3) + '%';
+const link = (key) => el('a', { href: Rules.sources[key].url, target: '_blank', rel: 'noreferrer' }, Rules.sources[key].name);
+
+// ---------- input ----------
+// Wages and shifts are private, so the first thing that is typed already closes the internet connection.
+function changed() { touched = true; seal(); $('update').hidden = true; renderResult(); }
+function field(from, key, label, props = {}) {
+  const input = el('input', { value: from[key], autocomplete: 'off', ...props, oninput() { from[key] = input.value; changed(); } });
+  if (!props.type) input.inputMode = 'decimal';
+  return label === null ? input : el('label', {}, el('span', {}, label), input);
+}
+function choice(from, key, label, options, prefix, after) {
+  const input = el('select', { onchange() { from[key] = input.value; changed(); after?.(); } }, ...options.map((o) => el('option', { value: o }, t(prefix + o))));
+  input.value = from[key];
+  return label === null ? input : el('label', {}, el('span', {}, label), input);
+}
+const tick = (from, key, label) => el('label', { className: 'check' }, el('input', { type: 'checkbox', checked: from[key], onchange(e) { from[key] = e.target.checked; changed(); renderJob(); } }), el('span', {}, label));
+const named = (input, name) => { input.setAttribute('aria-label', name); return input; };
+const remove = (list, item, draw) => el('button', { type: 'button', className: 'x', title: t('remove'), ariaLabel: t('remove'), onclick() { list.splice(list.indexOf(item), 1); changed(); draw(); } }, '×');
+
+function renderJob() {
+  const j = data.job;
+  $('job').replaceChildren(...[field(j, 'wage', t('wage')), field(j, 'birth', t('birth'), { type: 'date' }), choice(j, 'period', t('period'), ['month', 'four', 'week'], 'period_'),
+    field(j, 'payDate', t('payDate'), { type: 'date' }), field(j, 'from', t('from'), { type: 'date' }), field(j, 'to', t('to'), { type: 'date' }),
+    field(j, 'holidayPct', t('holidayPct')), choice(j, 'holidayMode', t('holidayMode'), ['reserve', 'paid'], 'mode_'),
+    el('div', { className: 'checks' }, tick(j, 'credit', t('credit')), tick(j, 'student', t('student')), tick(j, 'bbl', t('bbl'))),
+    ...(j.student ? [field(j, 'quarterWage', t('quarterWage')), field(j, 'quarterTax', t('quarterTax'))] : [])]);
+}
+function renderShifts() {
+  $('shifts').replaceChildren(...data.shifts.map((s) => el('tr', {},
+    el('td', {}, named(field(s, 'date', null, { type: 'date' }), t('date'))), el('td', {}, named(field(s, 'start', null, { type: 'time' }), t('start'))),
+    el('td', {}, named(field(s, 'end', null, { type: 'time' }), t('end'))), el('td', {}, named(field(s, 'pause', null, { placeholder: '0', size: 3 }), t('pause'))),
+    el('td', { className: 'n worked' }), el('td', {}, remove(data.shifts, s, renderShifts)))));
+  renderResult();
+}
+function renderExtras() {
+  $('extraRules').replaceChildren(...data.rules.map((r) => el('div', { className: 'line' }, named(choice(r, 'day', null, DAYS, 'day_'), t('day')),
+    named(field(r, 'start', null, { type: 'time' }), t('start')), named(field(r, 'end', null, { type: 'time' }), t('end')),
+    el('label', { className: 'unit' }, named(field(r, 'pct', null, { size: 4 }), t('percent')), '%'), remove(data.rules, r, renderExtras))));
+  $('extraLines').replaceChildren(...data.lines.map((l) => el('div', { className: 'line' }, named(field(l, 'name', null, { type: 'text', placeholder: t('lineName') }), t('lineName')),
+    named(choice(l, 'kind', null, KINDS, 'kind_'), t('kind')), el('label', { className: 'unit' }, '€', named(field(l, 'amount', null, { size: 7 }), t('amount'))), remove(data.lines, l, renderExtras))));
+}
+// The rows keep their input boxes, so that typing is not interrupted when the amounts change.
+function renderRows() {
+  $('rows').replaceChildren(...['hours', 'base', 'extra', 'holiday', 'taxable', 'tax', 'net'].map((key) => {
+    const how = el('div', { className: 'how', id: `how-${key}`, hidden: !opened.has(key) });
+    const button = el('button', { type: 'button', className: 'why', ariaExpanded: String(opened.has(key)), onclick() {
+      if (!opened.delete(key)) opened.add(key);
+      how.hidden = !opened.has(key);
+      button.ariaExpanded = String(!how.hidden);
+    } }, t(key === 'holiday' ? 'row_holiday_' + data.job.holidayMode : 'row_' + key));
+    button.setAttribute('aria-controls', how.id);
+    return el('tr', { id: `row-${key}` }, el('th', { scope: 'row' }, button, how), el('td', { className: 'n own' }), el('td', { className: 'n given' }, named(field(data.slip, key, null, { placeholder: '…' }), t('onSlipOf', { what: button.textContent })), el('small', {})));
+  }));
+  $('special').replaceChildren(field(data.slip, 'special', t('special')), field(data.slip, 'specialPct', t('specialPct')), field(data.job, 'yearWage', t('yearWage')));
+}
+
+// ---------- result ----------
+function explain({ key, how, expected }) {
+  const lines = [], x = how;
+  if (key === 'hours') lines.push(t('how_hours'));
+  if (key === 'base') lines.push(t('how_base', { hours: num(result.minutes / 60), rate: euro(x.rate) }));
+  if (key === 'extra') lines.push(...Object.entries(x.per).map(([p, m]) => t('how_extra', { hours: num(m / 60), pct: pct(+p) })), t('how_break'));
+  if (key === 'holiday') lines.push(t('how_holiday', { pct: pct(x.pct), gross: euro(x.gross) }), link('holiday'));
+  if (key === 'taxable') lines.push(t('how_taxable', { gross: euro(x.gross), holiday: euro(x.holiday), before: euro(x.before) }));
+  if (key === 'tax' && expected !== null) {
+    lines.push(t(x.onSlip ? 'how_tax_slip' : 'how_tax_own'));
+    if (x.factor === 4) lines.push(t('how_student', { before: euro(x.before), wage: euro(x.wage), paid: euro(x.paid) }), link('student'), link('handbook'));
+    lines.push(t('how_year', { wage: euro(x.wage + x.before), factor: x.factor, year: euro(x.year) }), t('how_tax', { full: euro(x.full), general: euro(x.general), work: euro(x.work), factor: x.factor, tax: euro(x.tax) }));
+    if (x.special) lines.push(t('how_special', { special: euro(x.special), pct: pct(x.specialPct), tax: euro(x.onSpecial) }));
+    lines.push(...x.sources.map(link));
+  }
+  if (key === 'net') lines.push(t('how_net', { untaxed: euro(x.untaxed), after: euro(x.after) }));
+  return lines;
+}
+const finding = (f) => t('find_' + f.key, Object.fromEntries(Object.entries(f.vars).map(([k, v]) => [k, k === 'date' ? showDate(v) : ['pct', 'given', 'guess'].includes(k) || (k === 'min' && f.key === 'holidayLow') ? pct(v)
+  : ['rate', 'min', 'short', 'own', 'net', 'off'].includes(k) ? euro(v) : v])));
+function verdict() {
+  const row = Object.fromEntries(result.rows.map((r) => [r.key, r]));
+  if (!result.minutes) return [t('v_empty'), t('v_emptyText')];
+  if (row.net.state === 'none') return [row.net.expected === null ? t('v_noTax') : t('v_expect', { net: euro(row.net.expected) }), t('v_fill')];
+  const off = result.rows.filter((r) => (r.state === 'less' || r.state === 'more') && r.key !== 'net').map((r) => t(r.key === 'holiday' ? 'row_holiday_' + data.job.holidayMode : 'row_' + r.key).toLowerCase());
+  const list = off.length ? t('v_where', { list: off.join(', ') }) + (off.length > 1 && row.hours.state !== 'ok' && row.hours.state !== 'none' ? ' ' + t('v_hours') : '') : t('v_noWhere');
+  if (row.net.state === 'ok') return [t('v_ok'), off.length ? list : t('v_okText')];
+  return [t(row.net.state === 'less' ? 'v_less' : 'v_more', { diff: euro(Math.abs(row.net.diff)) }), list];
+}
+function renderResult() {
+  result = Calc.check(data);
+  document.querySelectorAll('#shifts tr').forEach((tr, i) => { tr.querySelector('.worked').textContent = result.shifts[i] ? time(result.shifts[i].worked) : ''; });
+  const [head, reason] = verdict();
+  $('verdict').textContent = head;
+  $('reason').textContent = reason;
+  for (const r of result.rows) {
+    const tr = document.getElementById(`row-${r.key}`), show = r.key === 'hours' ? (n) => num(n) : euro;
+    if (!tr) continue;
+    tr.className = result.minutes ? r.state : 'none';
+    tr.querySelector('.own').textContent = r.expected === null ? '?' : result.minutes ? show(r.expected) : '';
+    tr.querySelector('small').textContent = !result.minutes || r.state === 'none' ? '' : r.state === 'ok' ? t('same') : t(r.state, { diff: show(Math.abs(r.diff)) });
+    tr.querySelector('.how').replaceChildren(...explain(r).map((x) => el('p', {}, x)));
+  }
+  $('findings').replaceChildren(...result.findings.map((f) => el('li', { className: f.level }, el('b', {}, t('level_' + f.level)), ' ', finding(f), ...(f.source ? [' ', link(f.source)] : []))));
+  $('findings').previousElementSibling.hidden = !result.findings.length;
+  $('report').disabled = !result.minutes;
+  $('save').disabled = $('clear').disabled = !touched;
+  $('status').textContent = message ? t(...message) : '';
+}
+function render() { // called at the start and after a change of language
+  if (touched) $('update').hidden = true; // an update loads the page again, which would lose what was typed
+  $('sources').replaceChildren(...Object.keys(Rules.sources).map((k) => el('li', {}, link(k))));
+  renderJob();
+  renderExtras();
+  renderRows();
+  renderShifts();
+}
+
+// ---------- files ----------
+// Takes over only the fields this program knows, as text or as yes/no.
+function load(from) {
+  const copy = (shape, x) => Object.fromEntries(Object.entries(shape).map(([k, v]) => [k, typeof v === 'boolean' ? x?.[k] === true : String(x?.[k] ?? v).slice(0, 200)]));
+  const list = (x, shape) => (Array.isArray(x) ? x.slice(0, 1000).map((y) => copy(shape, y)) : []);
+  const pick = (options, x) => (options.includes(x) ? x : options[0]), b = blank();
+  data = { job: copy(b.job, from.job), shifts: list(from.shifts, b.shifts[0]), rules: list(from.rules, newRule()), lines: list(from.lines, newLine()), slip: copy(b.slip, from.slip) };
+  data.job.period = pick(['month', 'four', 'week'], data.job.period);
+  data.job.holidayMode = pick(['reserve', 'paid'], data.job.holidayMode);
+  data.rules.forEach((r) => { r.day = pick(DAYS, r.day); });
+  data.lines.forEach((l) => { l.kind = pick(KINDS, l.kind); });
+  touched = true;
+}
+function addShifts(text, name) {
+  const { shifts, bad } = Calc.readShifts(text);
+  if (shifts.length) {
+    data.shifts = [...data.shifts.filter((s) => s.date || s.start || s.end), ...shifts];
+    touched = true;
+  }
+  message = [bad.length ? 'readSome' : shifts.length ? 'readAll' : 'readNone', { n: shifts.length, bad: bad.length, first: bad[0] ?? '', name }];
+  render();
+  return bad;
+}
+$('example').onclick = () => { load(Example); message = ['exampleOpen']; render(); };
+$('addShift').onclick = () => { data.shifts.push(blank().shifts[0]); renderShifts(); $('shifts').lastElementChild.querySelector('input').focus(); };
+$('addRule').onclick = () => { data.rules.push(newRule()); renderExtras(); };
+$('addLine').onclick = () => { data.lines.push(newLine()); renderExtras(); };
+$('pasteAdd').onclick = () => { seal(); $('paste').value = addShifts($('paste').value, '').join('\n'); }; // what was not understood stays
+$('save').onclick = () => download(`${t('outFile')}-${data.job.from || data.job.payDate || 'x'}.json`, JSON.stringify({ tool: TOOL.id, ...data }, null, 1), 'application/json');
+$('report').onclick = () => {
+  const cell = (r, n) => (n === null ? '-' : r.key === 'hours' ? num(n) : euro(n));
+  const lines = [t('app'), ...(data.job.from && data.job.to ? [`${showDate(data.job.from)} - ${showDate(data.job.to)}`] : []), '', ...verdict(), '',
+    ...result.rows.map((r) => `${t(r.key === 'holiday' ? 'row_holiday_' + data.job.holidayMode : 'row_' + r.key)}: ${t('expected')} ${cell(r, r.expected)}, ${t('onSlip')} ${cell(r, r.given)}`), '',
+    ...result.findings.map((f) => `${t('level_' + f.level)} ${finding(f)}${f.source ? ` ${Rules.sources[f.source].url}` : ''}`), '', t('shiftTitle'),
+    ...data.shifts.flatMap((s, i) => (result.shifts[i] ? [`${s.date} ${s.start}-${s.end}, ${t('pause')} ${s.pause || 0}: ${time(result.shifts[i].worked)}`] : [])), '', t('reportEnd')];
+  download(t('reportFile'), '\uFEFF' + lines.join('\r\n'), 'text/plain');
+};
+onFiles(async ([file]) => {
+  const text = await readText(file);
+  if (!text.trimStart().startsWith('{')) return addShifts(text, file.name);
+  try {
+    const x = JSON.parse(text);
+    if (x.tool !== TOOL.id) throw new Error('other file');
+    load(x);
+    message = ['opened', { name: file.name }];
+  } catch { message = ['bad', { name: file.name }]; }
+  render();
+});
+addEventListener('beforeunload', (e) => { if (touched && message?.[0] !== 'exampleOpen' && !leaving) e.preventDefault(); });
+let leaving = false; // Clear asks for no second confirmation
+$('clear').addEventListener('click', () => { leaving = true; }, true);
+start();
+</script>
+</body>
+</html>
